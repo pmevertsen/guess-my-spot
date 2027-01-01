@@ -10,7 +10,13 @@ Stadsspel: rijd door een stad en raad de plekken. Gewone statische website, zond
 
 Lokaal proberen: `python3 -m http.server` in deze map en open http://localhost:8000. Dubbelklikken op `index.html` werkt niet voor de ingebouwde steden.
 
+## Account
+
+Het account-icoon op het beginscherm opent tegels voor je AI-sleutels, eigen steden, beste scores, weergave en straatnamen. Er is geen inlog: alles staat in de opslag van je browser. Je kunt sleutels van Claude, Gemini, Groq, OpenAI en OpenRouter naast elkaar bewaren; de app herkent de aanbieder aan het begin. Ze staan daar leesbaar en elke sleutel gaat alleen naar zijn eigen aanbieder. Zet nooit een sleutel in de bestanden van deze repo.
+
 ## Een stad toevoegen
+
+Met een AI-sleutel: kies **Nieuwe stad toevoegen**, vul de stad in, kies een AI en het aantal plekken (4 tot 10) en klik **Vraag AI**. De AI kiest de plekken, de app haalt per plek gratis de Wikipedia-tekst op en de AI schrijft daaruit de kenmerken. De app controleert keuzes en getallen. Is die tekst kort, dan komt er tekst bij van de Engelse Wikipedia of Wikivoyage. Vink aan welk vervoer mag: auto, fiets of lopen. Bij meer dan één kiest de app per rit wat past bij de afstand: kort lopen, verder fietsen, het verst met de auto. Lees de kenmerken altijd na. Zonder sleutel:
 
 1. Open het spel, kies **Nieuwe stad toevoegen** en daarna **Kopieer AI-vraag**.
 2. Stel die vraag aan Gemini of een andere AI en plak de JSON in het spel.
