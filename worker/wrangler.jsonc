@@ -1,0 +1,9 @@
+{
+  "name": "guess-my-spot-ai",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "ai": { "binding": "AI" },
+  "d1_databases": [{ "binding": "DB", "database_name": "guess-my-spot", "database_id": "05b5d733-2982-4f2a-a1c9-f8f88cabb1ca" }]
+}

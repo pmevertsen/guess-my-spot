@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ik() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com' ? request.auth.uid : null; }
+
+    // Steden: wie de link heeft mag laden, alleen de maker mag wijzigen en zijn eigen lijst zien.
+    match /steden/{stad} {
+      function goed() {
+        let d = request.resource.data;
+        return ik() != null && d.eigenaar == ik()
+          && d.keys().hasOnly(['eigenaar', 'naam', 'n', 'stops', 'klaar', 'tijd'])
+          && d.naam is string && d.naam.size() <= 80
+          && d.n is int && d.n >= 1 && d.n <= 12
+          && d.stops is string && d.stops.size() < 100000
+          && d.klaar is bool && d.tijd == request.time;
+      }
+      allow get: if true;
+      allow list: if ik() != null && resource.data.eigenaar == ik();
+      allow create: if stad.matches('^[a-z0-9]{20}$') && goed();
+      allow update: if resource.data.eigenaar == ik() && goed();
+      allow delete: if ik() != null && resource.data.eigenaar == ik();
+
+      match /ritten/{nr} {
+        function mijn() { return ik() != null && get(/databases/$(database)/documents/steden/$(stad)).data.eigenaar == ik(); }
+        allow get: if true;
+        allow create, update: if mijn() && nr.matches('^([0-9]|1[01])$')
+          && request.resource.data.keys().hasOnly(['b']) && request.resource.data.b is bytes;
+        allow delete: if mijn();
+      }
+    }
+
+    // AI-sleutels: alleen voor de eigenaar zelf.
+    match /sleutels/{uid} {
+      allow get, delete: if ik() != null && ik() == uid;
+      allow create, update: if ik() != null && ik() == uid
+        && request.resource.data.keys().hasOnly(['ai']) && request.resource.data.ai is string && request.resource.data.ai.size() < 5000;
+    }
+  }
+}

@@ -26,6 +26,14 @@ Met een AI-sleutel: kies **Nieuwe stad toevoegen**, vul de stad in, kies een AI 
 
 Het spel controleert plekken en foto's, niet of de kenmerken waar zijn. Lees die zelf na.
 
+## Online
+
+- Spel: https://guess-my-spot.web.app (Firebase Hosting)
+- Inloggen met Google: eigen steden worden online bewaard en zijn met een link te delen. Regels staan in `firestore.rules`.
+- AI-sleutels bewaren in je account is een keuze. Alleen jij kunt ze via het spel lezen; de beheerder van het project kan ze technisch inzien.
+- Gratis AI: `worker/` draait op Cloudflare Workers AI en controleert de login. Maximaal 10 vragen per persoon per dag en een dagmaximum voor iedereen samen.
+- Testen: `node worker/test.mjs`. Plaatsen: `firebase deploy` en, in `worker/`, `npx wrangler deploy`.
+
 ## Bronnen
 
 - Kaart: (c) OpenStreetMap-bijdragers (ODbL), via openbare Overpass-servers

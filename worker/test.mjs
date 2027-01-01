@@ -1,0 +1,32 @@
+// node worker/test.mjs: login-controle en daglimieten, zonder internet
+import worker, { wie } from './index.js';
+const alg = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) };
+const maak = () => crypto.subtle.generateKey(alg, true, ['sign', 'verify']);
+const [echt, vals] = [await maak(), await maak()], jwk = { ...await crypto.subtle.exportKey('jwk', echt.publicKey), kid: 'a' };
+const haal = async () => Response.json({ keys: [jwk] }), nu = Math.floor(Date.now() / 1000), b = x => Buffer.from(x).toString('base64url');
+const goed = { aud: 'guess-my-spot', iss: 'https://securetoken.google.com/guess-my-spot', sub: 'u1', iat: nu - 5, exp: nu + 3600, firebase: { sign_in_provider: 'google.com' } };
+const token = async (d = {}, k = echt, h = { alg: 'RS256', kid: 'a' }) => { const t = b(JSON.stringify(h)) + '.' + b(JSON.stringify({ ...goed, ...d })); return t + '.' + b(new Uint8Array(await crypto.subtle.sign(alg, k.privateKey, new TextEncoder().encode(t)))); };
+let mis = 0; const check = (n, ok) => { if (!ok) mis++; console.log(ok ? 'goed' : 'FOUT', n); };
+check('geldige login', await wie(await token(), haal) === 'u1');
+check('verkeerde handtekening', await wie(await token({}, vals), haal) === null);
+check('ander project', await wie(await token({ aud: 'x' }), haal) === null);
+check('verlopen', await wie(await token({ exp: nu - 1 }), haal) === null);
+check('anoniem', await wie(await token({ firebase: { sign_in_provider: 'anonymous' } }), haal) === null);
+check('alg none', await wie(await token({}, echt, { alg: 'none', kid: 'a' }), haal) === null);
+check('onzin', await wie('abc', haal) === null);
+
+const rij = {}; let stuk = false, keren = 0;
+const DB = { prepare: q => ({ bind: (...a) => ({ q, a }) }), batch: async l => l.map(({ q, a }) => { if (q.startsWith('DELETE')) return { results: [] }; const r = rij[a[1]] ??= { vragen: 0, eenheden: 0 }; r.vragen += a[2]; r.eenheden += a[3]; return { results: [{ ...r }] }; }) };
+const AI = { run: async () => { keren++; if (stuk) throw Error('stuk'); return { choices: [{ message: { content: '{"a":1}' } }], usage: { prompt_tokens: 1000, completion_tokens: 2000 } }; } };
+globalThis.fetch = haal;
+const vraag = async (tekst = 'Kies plekken voor een stadsspel over X', sub = 'u1', origin = 'https://guess-my-spot.web.app', method = 'POST') => (await worker.fetch(new Request('https://w/', { method, headers: { origin, authorization: 'Bearer ' + await token({ sub }) }, body: method === 'POST' ? JSON.stringify({ tekst }) : undefined }), { DB, AI })).status;
+check('vraag lukt en wordt verrekend', await vraag() === 200 && rij['*'].eenheden === 169);
+check('preflight', await vraag('', 'u1', undefined, 'OPTIONS') === 204);
+check('andere website', await vraag(undefined, 'u1', 'https://evil.example') === 403);
+check('andere vraag', await vraag('Schrijf een gedicht') === 400);
+check('te lang', await vraag('Kies plekken voor een stadsspel over ' + 'x'.repeat(25000)) === 400);
+stuk = true; check('AI stuk: telt niet mee', await vraag() === 503 && rij.u1.vragen === 1 && rij['*'].eenheden === 169); stuk = false;
+let s; for (let i = 0; i < 9; i++) s = await vraag(); check('tiende vraag mag nog', s === 200);
+keren = 0; check('elfde vraag niet', await vraag() === 429 && keren === 0);
+rij['*'].eenheden = 8500; check('daglimiet voor iedereen', await vraag(undefined, 'u2') === 429 && rij['*'].eenheden === 8500);
+process.exit(mis ? 1 : 0);
