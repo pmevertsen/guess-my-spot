@@ -34,6 +34,12 @@ Het spel controleert plekken en foto's, niet of de kenmerken waar zijn. Lees die
 - Gratis AI: `worker/` draait op Cloudflare Workers AI en controleert de login. Maximaal 10 vragen per persoon per dag en een dagmaximum voor iedereen samen.
 - Testen: `node worker/test.mjs`. Plaatsen: `firebase deploy` en, in `worker/`, `npx wrangler deploy`.
 
+## Licentie
+
+De code valt onder de MIT-licentie (`LICENSE`). Kaartgegevens (ODbL) en foto's houden hun eigen licentie.
+
+Vragen of een probleem? Maak een [issue](https://github.com/pmevertsen/guess-my-spot/issues) aan.
+
 ## Bronnen
 
 - Kaart: (c) OpenStreetMap-bijdragers (ODbL), via openbare Overpass-servers
