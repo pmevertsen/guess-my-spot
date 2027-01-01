@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>Guess My Spot</title>
+<meta name="claude:search" content="Stadsspel in 3D: je rijdt met een ronde navigatiemeter door Amsterdam, Zwolle of Deventer, overdag of in de avond, en stopt bij bekende plekken. Op een wegwijzer verschijnen drie kenmerken en daarna een foto; je kiest uit vier antwoorden en krijgt punten. Echte straten, routes en gebouwen. Lijkt op GeoGuessr met een routeplanner; stadsquiz, raadspel.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+/* Elke stijl heeft bewust een vast palet, los van licht of donker op het toestel. */
+body{color-scheme:light;--card:#fff;--ink:#21161a;--mute:#6b5a5e;--line:#e5d8d2;--act:#0a3f94;--on:#fff;--nav:#0a3f94;--nink:#fff;--arc:#ffd23f;--rest:#3c66ad}
+body.avond{color-scheme:dark;--card:#1b1226;--ink:#f6edf8;--mute:#bba9c4;--line:#443354;--act:#45e0c0;--on:#08211c;--nav:#1b1226;--nink:#f6edf8;--arc:#45e0c0;--rest:#3b2a4b}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#cfe3ea;color:var(--ink);font:16px/1.4 Overpass,"Trebuchet MS",sans-serif;overflow:hidden}
+button{font:600 16px/1.2 Overpass,"Trebuchet MS",sans-serif;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:9px 14px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--act);outline-offset:2px}button.go,button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--on)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body class="zon">
+<style>
+#gl{position:fixed;inset:0;will-change:transform;width:100%;display:block}
+.nav{position:fixed;z-index:2;background:var(--nav);color:var(--nink)}.nav svg{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#na{top:12px;left:50%;translate:-50% 0;width:150px;height:150px;border-radius:50%;display:grid;place-items:center;text-align:center;background:conic-gradient(var(--arc) var(--k,0%),var(--rest) 0);box-shadow:0 6px 20px #0005}
+#na>div{width:130px;height:130px;border-radius:50%;background:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center}#na svg{width:48px;height:48px;color:var(--arc)}#na b{font-size:28px;line-height:1.1}#na span{font-size:14px}
+#bar{position:fixed;z-index:3;left:0;right:0;bottom:0;background:var(--card);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+#bar>div{display:flex;gap:8px;align-items:center;max-width:620px;margin:0 auto 8px}#bar>div:last-child{margin-bottom:0}#bar button{padding-inline:10px}#tabs button{flex:1;padding-inline:4px}#left{flex:1;font-size:18px;font-weight:800;line-height:1.15}#left small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+</style>
+<canvas id="gl" role="img" aria-label="Rijdende auto op een 3D-kaart van Amsterdam"></canvas>
+<div class="nav" id="na" style="visibility:hidden"><div></div></div>
+<div id="bar" style="visibility:hidden"><div><div id="left"></div><button id="dn">Nacht</button></div><div id="tabs"><button id="pause">Pauze</button><button id="fast">Sneller</button><button id="skip">Naar vraag</button></div></div>
+<style>
+#quiz{position:fixed;z-index:4;inset:0;overflow:hidden;color:#1d2528}#quiz.home h1{font-size:clamp(34px,7vh,52px)}#quiz.home .bord p{font-size:18px}#quiz>div{height:100%;max-width:640px;margin:auto;position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:clamp(6px,1.2vh,12px);padding:10px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+a{color:inherit}#quiz h1{font-size:clamp(20px,3.4vh,28px);line-height:1.1;margin:0;font-weight:800}#quiz p{margin:0;font-size:15px;line-height:1.25}#quiz .c{font-size:13px;min-height:34px;line-height:1.3}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px}.hd strong{font-size:18px;white-space:nowrap}
+.mid{position:relative;display:grid;gap:10px;min-height:0}.mid img{width:100%;height:100%;object-fit:cover;display:block;min-height:0}.mid ol{list-style:none;margin:0;padding:0;min-height:0}
+.ops{display:grid;gap:8px;position:relative}.ops button{min-height:44px;padding:8px 6px}#quiz .ops .ok{background:#12703f;color:#fff}#quiz .ops .no{text-decoration:line-through;opacity:.6}
+.nx{width:100%;position:relative}.nx:disabled{visibility:hidden}
+/* wegwijzer */
+#quiz.weg{background:linear-gradient(#a9d8ee,#e3f2f4 58%,#8fae6a 58%)}.weg .mid::before,.weg .ops::before{content:"";position:absolute;inset:0 auto -14px 50%;width:14px;margin-left:-7px;background:linear-gradient(90deg,#8d979c,#d8dee0 45%,#7c868b)}
+.weg .mid ol{position:relative;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:12px;padding:4px}.weg li{background:#6b3f22;color:#fff;border:3px solid #fff;outline:3px solid #6b3f22;border-radius:8px;display:grid;place-items:center;text-align:center;padding:4px 12px;font-weight:600;font-size:clamp(16px,2.5vh,21px);line-height:1.2}.weg li.q{background:#a58a78;outline-color:#a58a78;font-size:28px}
+.weg .mid img{position:relative;border:5px solid #fff;outline:3px solid #6b3f22;border-radius:6px;width:calc(100% - 8px);height:calc(100% - 8px);margin:4px}
+.weg .ops{gap:7px}.weg .ops button{position:relative;background:#0a3f94;color:#fff;border:0;font-size:18px;font-weight:800;width:88%;text-align:left;padding:8px 18px 6px 42px;clip-path:polygon(0 50%,24px 0,100% 0,100% 100%,24px 100%)}.weg .ops button:nth-child(even){justify-self:end;text-align:right;padding:8px 42px 6px 18px;clip-path:polygon(0 0,calc(100% - 24px) 0,100% 50%,calc(100% - 24px) 100%,0 100%)}
+.weg .nx,.snel .nx{background:#ffcc1a;color:#1d1a10;border:3px solid #1d1a10;border-radius:6px}
+@media(max-height:640px){.weg .ops{grid-template-columns:repeat(2,minmax(0,1fr))}.weg .ops button,.weg .ops button:nth-child(even){width:100%;font-size:15px;padding-inline:26px 6px}.weg .ops button:nth-child(even){padding-inline:6px 26px}}
+/* begin en einde */
+.weg.home>div{grid-template-rows:auto minmax(0,1fr) auto auto auto}.home .bord{position:relative;align-self:center;background:#6b3f22;color:#fff;border:3px solid #fff;outline:3px solid #6b3f22;border-radius:8px;margin:4px;padding:20px 16px;text-align:center}.home .bord h1{font-size:clamp(34px,7vh,52px)}.home .bord p{font-size:18px;margin-top:8px}
+.home .paal{position:relative;display:grid}.home .paal::before{content:"";position:absolute;inset:0 auto -14px 50%;width:14px;margin-left:-7px;background:linear-gradient(90deg,#8d979c,#d8dee0 45%,#7c868b)}.weg.home .ops button{min-height:56px;font-size:21px}.home .ops{max-height:46vh;overflow-y:auto}.home .ops small{font-size:15px;font-weight:600}
+.weg.eind>div{grid-template-rows:auto minmax(0,1fr) auto auto auto}.eind .mid ol{grid-template-rows:none;grid-auto-rows:minmax(0,1fr);gap:9px}.eind .mid li{grid-template-columns:auto minmax(0,1fr) auto;gap:12px;text-align:left;padding:2px 12px 2px 4px}.eind li img{width:64px;height:100%;border:0;outline:0;margin:0;border-radius:4px}.eind li b{font-size:20px}
+body.avond #quiz.weg{background:linear-gradient(#251a3c,#5a3352 58%,#1f2c26 58%);color:#f8eef5}
+#quiz.nieuw{background:linear-gradient(#a9d8ee,#e3f2f4)}body.avond #quiz.weg.nieuw{background:linear-gradient(#251a3c,#5a3352)}#quiz.nieuw>div{grid-template-rows:auto auto minmax(0,1fr) auto auto}#quiz.nieuw>div>*{grid-column:1}.nieuw .hd{grid-row:1}.nieuw label{grid-row:2}.nieuw .twee{grid-row:4}#quiz.nieuw .c{grid-row:5}.nieuw textarea{grid-row:3;width:100%;height:100%;resize:none;border:3px solid #6b3f22;border-radius:8px;padding:10px;font:16px/1.4 ui-monospace,monospace;background:#fff;color:#1d2528}.nieuw #log{grid-row:3;margin:0;padding:12px 14px;list-style:none;overflow-y:auto;background:#6b3f22;color:#fff;border:3px solid #fff;outline:3px solid #6b3f22;border-radius:8px;min-height:0}.nieuw textarea:not([hidden])~#log{grid-row:3;align-self:end;max-height:50%}
+.weg.nieuw #log li{display:block;background:none;border:0;outline:0;text-align:left;padding:5px 0;font-size:16px;font-weight:400}.nieuw #log .ok::before{content:"✓ "}.nieuw #log .fix::before{content:"Verbeterd: ";font-weight:800}.nieuw #log .let::before{content:"Let op: ";font-weight:800;color:#ffcc1a}.geen{display:grid;place-items:center;background:#6b3f22;color:#fff;border:3px solid #fff;outline:3px solid #6b3f22;border-radius:8px;margin:4px;font-size:20px;position:relative}
+#dn2{min-height:44px;justify-self:end;background:#fff;color:#1d2528;border-color:#fff}.twee{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+</style>
+<section id="quiz" hidden></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),T=window.THREE,sleepy=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ST={
+zon:{sky:'#a9d8ee',fog:[260,780],land:'#d9c7b4',road:'#8d8785',quay:'#b9a48f',water:'#3f8fa8',park:'#86ad5c',route:'#2f7bff',wall:['#a4523d','#8c4433','#b8694a','#6f3b32','#c48a62','#d8c3a3','#7d5345'],roof:['#5a4a48','#a65a40','#6b5a55'],tree:['#5f9440','#7aa84a','#4d8038'],hemi:['#dff2ff','#b89a80',.58],sun:['#fff0d2',.9],cam:[44,34,30]},
+avond:{sky:'#3a2149',fog:[130,560],land:'#2a1d33',road:'#4a3a55',quay:'#6a4a5c',water:'#1d2f52',park:'#25382f',route:'#45e0c0',wall:['#6e4450','#5b3a4c','#7c5058','#4d3546'],roof:['#2c1f35','#35253d'],tree:['#2f4a40','#3a5548'],hemi:['#a58ad0','#40283c',.6],sun:['#ff9f7a',.35],cam:[40,27,28]}};
+const A={uturn:'M34 42V18a10 10 0 0 0-20 0v16M5 26l9 9 9-9','sharp left':'M34 42V10L12 30M12 16v14h14','sharp right':'M14 42V10l22 20M36 16v14H22',left:'M34 42V24Q34 16 26 16H8M18 6 8 16l10 10',right:'M14 42V24Q14 16 22 16h18M30 6l10 10-10 10','slight left':'M30 42V28L12 10M12 24V10h14','slight right':'M18 42V28L36 10M36 24V10H22',end:'M24 44S9 28 9 18a15 15 0 0 1 30 0c0 10-15 26-15 26M24 18h.1'};
+const TX={uturn:'keren','sharp left':'scherp links','sharp right':'scherp rechts',left:'linksaf',right:'rechtsaf','slight left':'flauw links','slight right':'flauw rechts',end:'bestemming'},svg=k=>`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="${A[k]}"/></svg>`;
+const fm=d=>d>=950?(d/1000).toFixed(1).replace('.',',')+' km':(d>100?Math.round(d/50)*50:Math.max(10,Math.round(d/10)*10))+' m';
+let st={style:'avond',c:null,i:0,pts:[],s:0,n:0,pick:null,zie:null,ask:false,pause:false,end:false},P=[],cum=[],L=0,turns=[],D,ren,scene,cam,car,grp,hemi,sun,lamp,fast=1,head=0,last=0,look,pos;
+const rnd=(i,n)=>{const x=Math.sin(i*127.1+n*31.7)*43758.5;return x-Math.floor(x)};
+const V=(x,y,z)=>new T.Vector3(x,y,-z);// kaart: x oost, z noord
+const at=d=>{d=Math.max(0,Math.min(L,d));let a=1,b=cum.length-1;while(a<b){const m=a+b>>1;cum[m]<d?a=m+1:b=m}const k=(d-cum[a-1])/((cum[a]-cum[a-1])||1),p=P[a-1],q=P[a];return[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k]};
+const hd=d=>{const a=at(Math.min(d,L-6)-3),b=at(d+9);return Math.atan2(b[0]-a[0],b[1]-a[1])};
+function path(leg){let g=leg.g;L=0;turns=[];const len=g=>g.reduce((t,p,i)=>i?t+Math.hypot(p[0]-g[i-1][0],p[1]-g[i-1][1]):0,0),raw=len(g);
+ for(let r=0;r<3;r++){const o=[g[0]];for(let i=1;i<g.length;i++){const a=g[i-1],b=g[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,k=Math.min(.25,9/l);o.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k],[b[0]-(b[0]-a[0])*k,b[1]-(b[1]-a[1])*k])}o.push(g.at(-1));g=o}
+ g=g.filter((p,i)=>!i||Math.hypot(p[0]-g[i-1][0],p[1]-g[i-1][1])>.05);P=g;cum=[0];for(let i=1;i<g.length;i++)cum.push(L+=Math.hypot(g[i][0]-g[i-1][0],g[i][1]-g[i-1][1]));
+ turns=leg.m.map(([d,k])=>({at:d*L/raw,k}));turns.push({at:L,k:'end'})}
+function ribbon(list,y,open){const v=[],ix=[];for(const{g,w}of list){for(let i=0;i<g.length;i++){const p=g[i];if(i){const a=g[i-1],l=Math.hypot(p[0]-a[0],p[1]-a[1])||1,nx=-(p[1]-a[1])/l*w/2,ny=(p[0]-a[0])/l*w/2,o=v.length/3;
+ v.push(a[0]+nx,y,-a[1]-ny,a[0]-nx,y,-a[1]+ny,p[0]+nx,y,-p[1]-ny,p[0]-nx,y,-p[1]+ny);ix.push(o,o+1,o+2,o+1,o+3,o+2)}
+ if(open)continue;const o=v.length/3;v.push(p[0],y,-p[1]);for(let k=0;k<10;k++){const t=k*.62832;v.push(p[0]+Math.cos(t)*w/2,y,-p[1]-Math.sin(t)*w/2);ix.push(o,o+1+k,o+1+(k+1)%10)}}}
+ const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(v,3));const n=new Float32Array(v.length);for(let i=1;i<n.length;i+=3)n[i]=1;b.setAttribute('normal',new T.BufferAttribute(n,3));b.setIndex(ix);return b}
+function flat(geo,c,o,basic){const m=new T.Mesh(geo,new(basic?T.MeshBasicMaterial:T.MeshLambertMaterial)({color:c,side:2,depthWrite:false}));m.renderOrder=o;m.receiveShadow=!basic;m.frustumCulled=false;grp.add(m);return m}
+function area(rings){const s=rings.map(r=>{const h=new T.Shape(r[0].map(p=>new T.Vector2(...p)));h.holes=r.slice(1).map(q=>new T.Path(q.map(p=>new T.Vector2(...p))));return h});const g=new T.ShapeGeometry(s);g.rotateX(-Math.PI/2);return g}
+function windows(night){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=night?'#000':'#fff';x.fillRect(0,0,256,256);
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++){const X=i*64+15,Y=j*64+9,lit=rnd(i*5+j,3)>.52;if(night){if(!lit)continue;x.fillStyle=rnd(i,j)>.4?'#ffc76b':'#ffe3a6';x.fillRect(X+3,Y+3,28,40);x.fillStyle='#000';x.fillRect(X+15,Y+3,3,40);x.fillRect(X,Y+18,34,3)}
+ else{x.fillStyle='#00000030';x.fillRect(X-1,Y+46,38,4);x.fillStyle='#fff';x.fillRect(X,Y,34,46);x.fillStyle='#31424d';x.fillRect(X+4,Y+4,26,38);x.fillStyle='#6f8b9a';x.fillRect(X+4,Y+4,26,12);x.fillStyle='#fff';x.fillRect(X+15,Y+4,3,38);x.fillRect(X+4,Y+17,26,3)}}
+ const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
+function houses(s,o){const wv=[],wn=[],wu=[],wc=[],rv=[],rn=[],rc=[],C=new T.Color();
+ const tri=(V_,N_,a,b,c)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];const l=Math.hypot(...n)||1;n=n.map(q=>q/l);V_.push(...a,...b,...c);for(let i=0;i<3;i++)N_.push(...n)};
+ D.b.forEach((b,i)=>{let g=b.g;let ar=0;g.forEach((p,k)=>{const q=g[(k+1)%g.length];ar+=p[0]*q[1]-q[0]*p[1]});if(ar<0)g=[...g].reverse();
+  const e=g.map((p,k)=>{const q=g[(k+1)%g.length];return Math.hypot(q[0]-p[0],q[1]-p[1])}),pitch=g.length===4&&Math.min(...e)>3.5&&Math.min(...e)<13&&b.h>6,Z=st.style==='maquette'?.6:1,H=(pitch?b.h-2.6:b.h)*Z;
+  C.set(s.wall[Math.floor(rnd(i,1)*s.wall.length)]);const wc3=[C.r,C.g,C.b];
+  g.forEach((p,k)=>{const q=g[(k+1)%g.length],a=[p[0],0,-p[1]],c=[q[0],0,-q[1]],a2=[p[0],H,-p[1]],c2=[q[0],H,-q[1]],U=Math.max(1,Math.round(e[k]/2.6))/4,W=Math.max(1,Math.round(H/3.3))/4,u0=Math.floor(rnd(i,k)*4)/4;
+   tri(wv,wn,a,c,c2);tri(wv,wn,a,c2,a2);wu.push(u0,0,u0+U,0,u0+U,W,u0,0,u0+U,W,u0,W);for(let z=0;z<6;z++)wc.push(...wc3)});
+  C.set(s.roof[Math.floor(rnd(i,2)*s.roof.length)]);const c3=[C.r,C.g,C.b],before=rv.length;
+  if(pitch){const r=e[0]+e[2]<e[1]+e[3]?0:1,G=k=>g[(k+r)%4],mid=(a,c,h)=>[(a[0]+c[0])/2,h,-(a[1]+c[1])/2],m1=mid(G(0),G(1),H+4),m2=mid(G(2),G(3),H+4),q=k=>[G(k)[0],H,-G(k)[1]];
+   tri(rv,rn,q(1),q(2),m2);tri(rv,rn,q(1),m2,m1);tri(rv,rn,q(3),q(0),m1);tri(rv,rn,q(3),m1,m2);const nb=(rv.length-before)/3;for(let z=0;z<nb;z++)rc.push(...c3);
+   tri(rv,rn,q(0),q(1),m1);tri(rv,rn,q(2),q(3),m2);for(let z=0;z<6;z++)rc.push(...wc3)}
+  else{for(const f of T.ShapeUtils.triangulateShape(g.map(p=>new T.Vector2(...p)),[])){const q=f.map(k=>[g[k][0],H,-g[k][1]]);tri(rv,rn,...q);for(let z=0;z<3;z++)rc.push(...c3)}}});
+ const mk=(v,n,c,u,m)=>{const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(v,3));b.setAttribute('normal',new T.Float32BufferAttribute(n,3));b.setAttribute('color',new T.Float32BufferAttribute(c,3));if(u)b.setAttribute('uv',new T.Float32BufferAttribute(u,2));const x=new T.Mesh(b,m);x.castShadow=x.receiveShadow=true;x.renderOrder=20;x.frustumCulled=false;grp.add(x)};
+ const nt=st.style==='avond',wm=new T.MeshLambertMaterial({vertexColors:true,side:2});if(st.style==='zon')wm.map=windows(false);if(nt){wm.emissive=new T.Color('#fff');wm.emissiveMap=windows(true)}
+ mk(wv,wn,wc,wu,wm);mk(rv,rn,rc,null,new T.MeshLambertMaterial({vertexColors:true,side:2}))}
+function build(){const k=st.style,s=ST[k];document.body.className=k;if(grp){scene.remove(grp);grp.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.emissiveMap?.dispose();o.material.dispose()}})}
+ grp=new T.Group();scene.add(grp);scene.background=new T.Color(s.sky);scene.fog=new T.Fog(s.sky,...s.fog);
+ const ground=new T.PlaneGeometry(9e3,9e3);ground.rotateX(-Math.PI/2);flat(ground,s.land,0);if(D.p.length)flat(area(D.p.map(p=>[p.r])),s.park,1);
+ if(D.w.length)flat(ribbon(D.w.flatMap(o=>o.r.map(r=>({g:[...r,r[0]],w:6}))),0),s.quay,2);if(D.w.length)flat(area(D.w.map(o=>o.r)),s.water,3);
+ flat(ribbon(D.s.map(o=>({g:o.g,w:o.w+3})),0),s.quay,4);flat(ribbon(D.s,0),s.road,5);
+ flat(ribbon([{g:P,w:5.4}],.05),'#fff',6,1);flat(ribbon([{g:P,w:4}],.06),s.route,7,1);
+ const gh=flat(ribbon([{g:P,w:4}],.06,true),s.route,30,1);gh.material.transparent=true;gh.material.opacity=k==='maquette'?.5:.28;gh.material.depthTest=false;
+ for(const t of turns)if(t.k!=='end'){const g=[];for(let d=t.at-16;d<=t.at+15;d+=2)g.push(at(d));flat(ribbon([{g,w:1.9}],.3),'#fff',8,1);const e=at(t.at+22),a=hd(t.at+16),b=at(t.at+14),h=new T.BufferGeometry(),q=3.6;h.setAttribute('position',new T.Float32BufferAttribute([e[0],.3,-e[1],b[0]-Math.cos(a)*q,.3,-b[1]-Math.sin(a)*q,b[0]+Math.cos(a)*q,.3,-b[1]+Math.sin(a)*q],3));flat(h,'#fff',8,1)}
+ houses(s);
+ const n=D.t.length,cr=new T.InstancedMesh(new T.IcosahedronGeometry(3.1,1),new T.MeshLambertMaterial({color:'#fff',flatShading:true}),n),tr=new T.InstancedMesh(new T.CylinderGeometry(.3,.4,4,6),new T.MeshLambertMaterial({color:k==='maquette'?'#d8dcd9':'#5d463a'}),n),M=new T.Matrix4();
+ D.t.forEach((p,i)=>{const z=.8+rnd(i,4)*.6;M.makeScale(z,z*1.15,z).setPosition(p[0],4+3*z,-p[1]);cr.setMatrixAt(i,M);cr.setColorAt(i,new T.Color(s.tree[i%s.tree.length]));M.makeTranslation(p[0],2,-p[1]);tr.setMatrixAt(i,M)});cr.castShadow=tr.castShadow=cr.receiveShadow=true;cr.frustumCulled=tr.frustumCulled=false;cr.renderOrder=tr.renderOrder=20;grp.add(cr,tr);
+ if(k==='avond'){const q=[];for(let d=10;d<L;d+=32)for(const z of[-1,1]){const p=at(d),a=hd(d);q.push([p[0]+Math.cos(a)*7.5*z,p[1]-Math.sin(a)*7.5*z])}
+  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#ffc97acc');r.addColorStop(1,'#ffc97a00');x.fillStyle=r;x.fillRect(0,0,64,64);
+  const g=new T.PlaneGeometry(17,17);g.rotateX(-Math.PI/2);const gl=new T.InstancedMesh(g,new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.55}),q.length),bu=new T.InstancedMesh(new T.SphereGeometry(.45,8,6),new T.MeshBasicMaterial({color:'#ffe2ac'}),q.length),po=new T.InstancedMesh(new T.CylinderGeometry(.09,.13,5,5),new T.MeshLambertMaterial({color:'#1c1424'}),q.length);
+  q.forEach((p,i)=>{M.makeTranslation(p[0],.4,-p[1]);gl.setMatrixAt(i,M);M.makeTranslation(p[0],5,-p[1]);bu.setMatrixAt(i,M);M.makeTranslation(p[0],2.5,-p[1]);po.setMatrixAt(i,M)});for(const o of[gl,bu,po]){o.frustumCulled=false;o.renderOrder=21;grp.add(o)}}
+ {const e=at(L),pin=new T.Group(),m=new T.MeshLambertMaterial({color:k==='avond'?'#ff5c7a':'#d8232a',emissive:k==='avond'?'#7a1830':'#300'}),a=new T.Mesh(new T.SphereGeometry(4.5,20,14),m),b=new T.Mesh(new T.ConeGeometry(4,9,20),m);a.position.y=14;b.rotation.x=Math.PI;b.position.y=7.5;const w=new T.Mesh(new T.SphereGeometry(1.9,14,10),new T.MeshBasicMaterial({color:'#fff'}));w.position.y=17.4;pin.add(a,b,w);pin.position.copy(V(e[0],0,e[1]));pin.traverse(o=>{o.castShadow=true;o.renderOrder=22});grp.add(pin)}
+ hemi.color.set(s.hemi[0]);hemi.groundColor.set(s.hemi[1]);hemi.intensity=s.hemi[2];sun.color.set(s.sun[0]);sun.intensity=s.sun[1];lamp.intensity=k==='avond'?2.2:0;
+ $('dn').textContent=k==='zon'?'Nacht':'Dag';look=null;size()}
+function makeCar(){car=new T.Group();const box=(w,h,l,r)=>{const s=new T.Shape(),x=w/2,z=l/2;s.moveTo(-x+r,-z);s.lineTo(x-r,-z);s.quadraticCurveTo(x,-z,x,-z+r);s.lineTo(x,z-r);s.quadraticCurveTo(x,z,x-r,z);s.lineTo(-x+r,z);s.quadraticCurveTo(-x,z,-x,z-r);s.lineTo(-x,-z+r);s.quadraticCurveTo(-x,-z,-x+r,-z);const g=new T.ExtrudeGeometry(s,{depth:h,bevelSize:.14,bevelThickness:.14,bevelSegments:2,curveSegments:5});g.rotateX(-Math.PI/2);return g};
+ const add=(g,c,x,y,z,b)=>{const m=new T.Mesh(g,b?new T.MeshBasicMaterial({color:c}):new T.MeshPhongMaterial({color:c,shininess:70}));m.position.set(x,y,z);m.castShadow=true;m.material.transparent=true;m.renderOrder=40;if(!car.children.length)m.onBeforeRender=q=>q.clearDepth();car.add(m);return m};
+ add(box(1.9,.62,4.4,.5),'#d8232a',0,.5,0);add(box(1.5,.62,2.1,.35),'#26343f',0,1.25,.25);add(box(1.4,.06,1.7,.3),'#d8232a',0,1.95,.3);
+ const w=new T.CylinderGeometry(.42,.42,.3,16);w.rotateZ(Math.PI/2);for(const x of[-.98,.98])for(const z of[-1.35,1.35])add(w,'#1b1618',x,.42,z);
+ for(const x of[-.65,.65]){add(new T.BoxGeometry(.42,.2,.1),'#fff4c4',x,.85,-2.34,1);add(new T.BoxGeometry(.42,.2,.1),'#ff3b30',x,.9,2.34,1)}
+ lamp=new T.SpotLight('#ffeec0',2,90,.5,.6,1);lamp.position.set(0,2.5,-1);const t=new T.Object3D();t.position.set(0,0,-28);car.add(lamp,t);lamp.target=t;car.scale.setScalar(1.55);scene.add(car)}
+function size(){const w=innerWidth,h=Math.max(200,innerHeight-$('bar').offsetHeight);$('gl').style.height=h+'px';ren.setPixelRatio(Math.min(devicePixelRatio||1,1.75));ren.setSize(w,h,false);if(ST[st.style].cam)cam=new T.PerspectiveCamera(w<h?58:46,w/h,1,1500);else{const z=w<h?92:95;cam=new T.OrthographicCamera(-z*w/h,z*w/h,z,-z,-600,1500)}frame(0)}
+function frame(dt){const p=at(st.s),s=ST[st.style];car.position.copy(V(p[0],.05,p[1]));let d=hd(st.s)-head;d=Math.atan2(Math.sin(d),Math.cos(d));if(!look||!dt)head+=d;else head+=d*Math.min(1,dt*5*fast);car.rotation.y=-hd(st.s);
+ const sx=Math.sin(head),sz=Math.cos(head);if(s.cam){const[b,y,f]=s.cam;cam.position.copy(V(p[0]-sx*b,y,p[1]-sz*b));cam.lookAt(V(p[0]+sx*f,0,p[1]+sz*f))}else{cam.position.copy(V(p[0]-sx*105,190,p[1]-sz*105));cam.lookAt(V(p[0],0,p[1]))}look=1;
+ const c=V(p[0]+sx*35,0,p[1]+sz*35);sun.target.position.copy(c);sun.position.set(c.x+70,c.y+130,c.z+55);ren.render(scene,cam);panel()}
+let pk='';
+function panel(){const fi=turns.findIndex(t=>t.at>st.s+2),i=fi<0?turns.length-1:fi,n=turns[i],d=n.at-st.s,pr=i>0?turns[i-1].at:0,near=d<18&&n.k!=='end'?'Nu':fm(d),key=i+near;
+ $('na').style.setProperty('--k',Math.min(1,(st.s-pr)/(n.at-pr||1))*100+'%');if(key!==pk){pk=key;$('na').firstElementChild.innerHTML=svg(n.k)+`<b>${near}</b><span>${TX[n.k]}</span>`}
+ $('left').innerHTML=`Stop ${st.i+1} van ${ST2[st.c].s.length} · ${tot()} punten<small>Nog ${fm(L-st.s)}</small>`}
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;if(!D||st.pause||st.ask)return;const n=turns.find(x=>x.at>st.s+2),pv=turns.filter(x=>x.at<=st.s+2).at(-1),c=Math.min(n?n.at-st.s:0,pv?st.s-pv.at+8:99);st.s=Math.min(L,st.s+Math.min(46,15+c*.45)*fast*dt);frame(dt);if(st.s>=L-.5){st.ask=true;quiz()}}
+const PT=[100,75,50,25],W='https://commons.wikimedia.org/wiki/File:',B='https://creativecommons.org/licenses/';
+let ST2={};// steden.json: per stad de stops met keuzes, kenmerken en foto; kaartdelen staan in <id><nummer>.json
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');const tot=()=>st.pts.reduce((a,b)=>a+b,0),OSM='Kaart: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a>, routes: OSRM',dnT=()=>st.style==='zon'?'Nacht':'Dag';
+const show=(q,c)=>{$('quiz').hidden=!q;$('quiz').className='weg '+(c||'');for(const x of['bar','na'])$(x).style.visibility=q?'hidden':''};
+function home(msg){show(1,'home');document.body.className=st.style;$('quiz').innerHTML=`<div><button id="dn2">${dnT()}</button><div class="paal"><div class="bord"><h1>Guess My Spot</h1><p>${msg||'Rijd door de stad en raad de plek. Kies waar je start.'}</p></div></div><div class="ops">${Object.entries(ST2).map(([k,c])=>`<button id="c-${k}" data-c="${k}">${esc(c.n)} <small>${c.s.length?c.s.length+' stops':''}</small></button>`).join('')}</div>${window.claude||/claude/.test(location.hostname)?'':'<button class="nx" id="nieuw">Nieuwe stad toevoegen</button>'}<p class="c">${OSM}.</p></div>`}
+function quiz(){const q=ST2[st.c].s[st.i],d=st.pick,ok=d===q.a,n=d?3:st.n,z=st.zie??(n>2?3:n),src=q.g,last=st.i===ST2[st.c].s.length-1;show(1);
+ $('quiz').innerHTML=`<div><div class="hd"><h1>${d?(ok?'Spot on!':'Helaas, '+q.a):'Waar ben je?'}</h1><strong>${d&&!ok?0:PT[st.n]} punten</strong></div>
+ <div class="mid">${z===3?(src?`<img src="${src}" alt="Foto van de bestemming">`:`<div class="geen">Geen foto gevonden</div>`):`<ol>${q.k.map((k,i)=>`<li class="${i<=n?'':'q'}">${i<=n?k:'?'}</li>`).join('')}</ol>`}</div>
+ <div class="ops">${q.o.map((o,i)=>`<button id="o${i}" data-o="${i}" ${d?'disabled':''} class="${d?(o===q.a?'ok':o===d?'no':''):''}">${o}</button>`).join('')}</div>
+ ${n<3?`<button class="nx" id="more">${n<2?'Volgend kenmerk':'Toon de foto'} (−25)</button>`:`<div class="${d?'twee':''}"><button class="nx" id="wis" data-z="${z===3?2:3}">${z===3?'Kenmerken':'Foto'}</button>${d?`<button class="nx" id="next">${last?'Eindscore':'Rijd verder'}</button>`:''}</div>`}
+ <p class="c">${n>2&&src?`Foto: <a href="${W+encodeURIComponent(q.f)}">${q.m}</a>, ${q.lu?`<a href="${q.lu}">${q.ln}</a>`:q.ln}. `:''}${OSM}.</p></div>`}
+function end(){const c=ST2[st.c];st.end=true;show(1,'eind');$('quiz').innerHTML=`<div><div class="hd"><h1>${c.n}</h1><strong>${tot()} van ${c.s.length*100} punten</strong></div><div class="mid"><ol>${c.s.map((q,i)=>`<li>${q.g?`<img src="${q.g}" alt="">`:'<i></i>'}<span>${q.a}</span><b>${st.pts[i]||0}</b></li>`).join('')}</ol></div><button class="nx" id="again">Nog een keer ${c.n}</button><button class="nx" id="other">Andere stad</button><p class="c">${OSM}.</p></div>`}
+// ---- Nieuwe stad: JSON plakken, gegevens controleren, kaart en foto's ophalen ----
+const RIT={},wacht=ms=>new Promise(r=>setTimeout(r,ms)),plat=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const OV=['https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+const meter=(a,b)=>Math.hypot((a.lon-b.lon)*111320*Math.cos(a.lat*Math.PI/180),(a.lat-b.lat)*111200);
+async function haal(url,opt,tijd=40000){const c=new AbortController(),t=setTimeout(()=>c.abort(),tijd);try{const r=await fetch(url,{...opt,signal:c.signal});if(!r.ok)throw Error('status '+r.status);return await r.json()}finally{clearTimeout(t)}}
+async function probeer(f,n,zeg){for(let i=0;;i++)try{return await f(i)}catch(e){if(i>=n-1)throw e;zeg?.(i+2);await wacht(Math.min(30000,4000*(i+1)))}}
+const wiki=(h,q,zeg)=>probeer(async()=>{const r=await haal(`https://${h}/w/api.php?origin=*&format=json&action=query&`+new URLSearchParams(q));if(!r.query)throw Error('leeg antwoord');return r},9,zeg);
+// opslag in deze browser; zonder opslag werkt de stad tot je de pagina sluit
+const db=new Promise(ok=>{try{const r=indexedDB.open('waarbenik',1);r.onupgradeneeded=()=>r.result.createObjectStore('stad',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch{ok(null)}});
+const dbDo=async(m,f)=>{const d=await db;if(!d)return null;return new Promise(ok=>{try{const r=f(d.transaction('stad',m).objectStore('stad'));r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch{ok(null)}})};
+function simp(p,e){if(p.length<3)return p;const a=p[0],b=p.at(-1),l=Math.hypot(b[0]-a[0],b[1]-a[1]);let m=0,n=0;for(let i=1;i<p.length-1;i++){const q=p[i],d=l?Math.abs((b[0]-a[0])*(a[1]-q[1])-(a[0]-q[0])*(b[1]-a[1]))/l:Math.hypot(q[0]-a[0],q[1]-a[1]);if(d>m){m=d;n=i}}return m>e?[...simp(p.slice(0,n+1),e).slice(0,-1),...simp(p.slice(n),e)]:[a,b]}
+const ring=x=>{const h=x.length>>1;return[...simp(x.slice(0,h+1),1).slice(0,-1),...simp(x.slice(h),1)]},opp=r=>Math.abs(r.reduce((s,p,i)=>{const q=r[(i+1)%r.length];return s+p[0]*q[1]-q[0]*p[1]},0))/2;
+const binnen=(p,r)=>{let c=false;r.forEach((a,i)=>{const b=r[(i+1)%r.length];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c});return c};
+const getal=s=>parseFloat(s)||0,BR={motorway:16,trunk:15,primary:13,secondary:12,tertiary:10,pedestrian:6};
+function zetOm(o,osm,nul){const KX=111320*Math.cos(nul.lat*Math.PI/180),xy=(lo,la)=>[+((lo-nul.lon)*KX).toFixed(1),+((la-nul.lat)*111200).toFixed(1)],R=o.routes[0];let g=R.geometry.coordinates.map(c=>xy(...c));
+ const d=[0];for(let i=1;i<g.length;i++)d.push(d[i-1]+Math.hypot(g[i][0]-g[i-1][0],g[i][1]-g[i-1][1]));const tot=d.at(-1),k=Math.max(0,d.findIndex(x=>x>=tot-1600)-1),af=d[k];g=g.slice(k);
+ const st=R.legs[0].steps,som=st.reduce((a,s)=>a+s.distance,0)||1;let q=0;const m=[];for(const s of st){const a=q*tot/som-af,x=s.maneuver,t=x.modifier||'';if(a>3&&a<tot-af-3&&!['arrive','depart'].includes(x.type)&&t&&t!=='straight'&&!(x.type==='new name'&&t.startsWith('slight'))&&!x.type.startsWith('exit'))m.push([a,t]);q+=s.distance}
+ const uit=[{k:'leg',g,m}];if(!osm)return uit;
+ for(const e of osm.elements){const t=e.tags||{},ge=(e.geometry||[]).filter(Boolean).map(p=>xy(p.lon,p.lat));
+  if(e.type==='node')uit.push({k:'t',p:xy(e.lon,e.lat)});
+  else if(t.building){let r=ge.slice(0,-1);r=r.filter((p,i)=>{const a=r[(i+r.length-1)%r.length],b=r[(i+1)%r.length];return Math.abs((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]))>1.2});if(r.length<3)continue;const h=getal(t.height)||getal(t['building:levels'])*3.2||(opp(r)<30?3.2:9+Math.abs(Math.floor(r[0][0]*10))%4);uit.push({k:'b',h:+h.toFixed(1),g:r})}
+  else if(t.highway&&ge.length>1)uit.push({k:'s',w:BR[t.highway]||7,g:simp(ge,.8)});
+  else if(t.leisure==='park'&&ge.length>3)uit.push({k:'p',r:ring(ge)});
+  else if(t.natural==='water'){let rs=[];if(e.type==='way')rs=[ge];else{const S=(e.members||[]).filter(m=>m.geometry).map(m=>m.geometry.filter(Boolean).map(p=>xy(p.lon,p.lat))),z=(a,b)=>a[0]===b[0]&&a[1]===b[1];while(S.length){let c=S.pop(),door=true;while(door&&!z(c[0],c.at(-1))){door=false;for(let j=0;j<S.length;j++){const s=S[j];if(z(s[0],c.at(-1))){c=[...c,...s.slice(1)];S.splice(j,1);door=true;break}if(z(s.at(-1),c.at(-1))){c=[...c,...[...s].reverse().slice(1)];S.splice(j,1);door=true;break}}}if(z(c[0],c.at(-1)))rs.push(c)}}
+   const P=[];for(const r of rs.filter(r=>r.length>3).map(r=>ring(r).slice(0,-1)).filter(r=>r.length>2).sort((a,b)=>opp(b)-opp(a))){const f=P.find(p=>binnen(r[0],p[0])&&!p.slice(1).some(h=>binnen(r[0],h)));f?f.push(r):P.push([r])}for(const r of P)uit.push({k:'w',r})}}
+ return uit}
+async function haalRit(a,b,nul,zeg){const o=await probeer(()=>haal(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true`),4);if(o.code!=='Ok')throw Error('geen route');
+ const g=o.routes[0].geometry.coordinates,d=[0];for(let i=1;i<g.length;i++)d.push(d[i-1]+meter({lon:g[i-1][0],lat:g[i-1][1]},{lon:g[i][0],lat:g[i][1]}));const k=Math.max(0,d.findIndex(x=>x>=d.at(-1)-1600)-1);let l=g.slice(k);const stap=Math.ceil(l.length/70);l=l.filter((_,i)=>i%stap===0||i===l.length-1).map(c=>c[1].toFixed(5)+','+c[0].toFixed(5)).join();
+ const q=`[out:json][timeout:60];(way[building](around:85,${l});node[natural=tree](around:50,${l});way[leisure=park](around:200,${l});way[highway~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|pedestrian)(_link)?$"](around:330,${l});way[natural=water](around:330,${l});relation[natural=water](around:330,${l}););out geom;`;
+ const osm=await probeer(i=>haal(OV[i%3],{method:'POST',body:new URLSearchParams({data:q})},75000),9,zeg);return zetOm(o,osm,nul)}
+function lees(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw Error('Ik vind geen JSON in je tekst.');let j;t=t.slice(a,b+1);try{j=JSON.parse(t)}catch{throw Error('De JSON is niet volledig of bevat een fout. Kopieer hem opnieuw uit het codeblok.')}
+ if(!j.naam||!Array.isArray(j.stops)||!j.stops.length)throw Error('De JSON mist "naam" of "stops".');if(j.stops.length>12)throw Error('Maximaal 12 stops per stad.');const pt=(p,n)=>{if(!p||!isFinite(p.lat)||!isFinite(p.lon)||Math.abs(p.lat)>85||Math.abs(p.lon)>180||p.lat===0)throw Error('Coördinaten ontbreken bij '+n+'.');return{lat:+p.lat,lon:+p.lon}};j.start={...pt(j.start,'de start'),naam:j.start.naam};
+ for(const s of j.stops){if(!s.antwoord)throw Error('Een stop heeft geen antwoord.');Object.assign(s,pt(s,s.antwoord));if(!Array.isArray(s.keuzes)||s.keuzes.length<2||!s.keuzes.includes(s.antwoord))throw Error(s.antwoord+': het antwoord staat niet letterlijk tussen de keuzes.');if(!Array.isArray(s.kenmerken)||s.kenmerken.filter(Boolean).length<3)throw Error(s.antwoord+': er moeten 3 kenmerken zijn.')}return j}
+const zoekPagina=(r,t)=>{const q=r.query,n=(q.normalized||[]).find(x=>x.from===t)?.to||t,d=(q.redirects||[]).find(x=>x.from===n)?.to||n,p=Object.values(q.pages||{}).find(p=>p.title===d);return p&&!('missing'in p)?p:null};
+const tx=v=>new DOMParser().parseFromString(v||'','text/html').body.textContent.trim().replace(/\s+/g,' ').slice(0,70);
+// alle stops in zo min mogelijk verzoeken: eerst de bronpagina's samen, dan alleen zoeken wat ontbreekt, dan alle foto's samen
+async function controleer(j,log,zeg){const vr={redirects:1,prop:'coordinates|pageimages',piprop:'name',pilimit:50,colimit:50},per={};
+ for(const s of j.stops){const m=/^https?:\/\/([a-z-]+)\.(?:m\.)?wikipedia\.org\/wiki\/([^?#\s]+)/.exec(s.bron||'');if(!m)continue;let t;try{t=decodeURIComponent(m[2])}catch{t=m[2]}t=t.replace(/_/g,' ');if((t.match(/\(/g)||[]).length>(t.match(/\)/g)||[]).length)t+=')';s.t=t;(per[m[1]+'.wikipedia.org']??=[]).push(s)}
+ for(const h in per){const r=await wiki(h,{...vr,titles:per[h].map(s=>s.t).join('|')},zeg);for(const s of per[h])s.p=zoekPagina(r,s.t)}
+ const weg=j.stops.filter(s=>!s.p);for(const s of weg){const r=await wiki('nl.wikipedia.org',{list:'search',srlimit:5,srsearch:s.antwoord+' '+j.naam},zeg),st=plat(j.naam),k=plat(s.antwoord).replace(st,'');s.t=(r.query.search||[]).find(x=>{const a=plat(x.title),b=a.replace(st,'');return a.includes(k)||b.length>5&&k.includes(b)})?.title;await wacht(500)}
+ const na=weg.filter(s=>s.t);if(na.length){const r=await wiki('nl.wikipedia.org',{...vr,titles:na.map(s=>s.t).join('|')},zeg);for(const s of na)s.p=zoekPagina(r,s.t)}
+ for(const s of j.stops){const p=s.p,c=p?.coordinates?.[0];if(!p)log('let',`${s.antwoord}: geen Wikipedia-pagina gevonden. De plek is niet gecontroleerd.`);else if(!c)log('let',`${s.antwoord}: Wikipedia noemt geen coördinaten. De plek is niet gecontroleerd.`);
+  else{const d=Math.round(meter(s,c));if(d>=8000)log('let',`${s.antwoord}: Wikipedia geeft een plek ${Math.round(d/1000)} km verderop. Kijk dit na.`);else if(d>40){log('fix',`${s.antwoord}: ${d} meter verplaatst naar de juiste plek.`);s.lat=c.lat;s.lon=c.lon}else log('ok',`${s.antwoord}: plek klopt.`)}
+  if(p)for(const o of s.keuzes)if(o!==s.antwoord){const a=plat(o).replace(/kerk$|toren$/,'');if(a.length>5&&plat(p.title).includes(a)&&!plat(s.antwoord).includes(a))log('let',`${s.antwoord}: keuze “${o}” lijkt dezelfde plek.`)}
+  s.eis=typeof s.foto==='string'?s.foto:s.foto?.bestand||null}
+ const namen=[...new Set(j.stops.flatMap(s=>[s.eis,s.p?.pageimage]).filter(Boolean).map(x=>'File:'+x.replace(/_/g,' ')))];let R=null;if(namen.length)R=await wiki('commons.wikimedia.org',{prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:960,iiextmetadatafilter:'LicenseShortName|LicenseUrl|Artist',titles:namen.join('|')},zeg);
+ return j.stops.map(s=>{let b=null;for(const x of[s.eis,s.p?.pageimage])if(x&&!b){const q=zoekPagina(R,'File:'+x.replace(/_/g,' ')),i=q?.imageinfo?.[0];if(i){const e=i.extmetadata||{};b={foto:i.thumburl||i.url,bestand:q.title.replace(/^[^:]+:/,''),maker:tx(e.Artist?.value)||'onbekend',licentieNaam:tx(e.LicenseShortName?.value)||'zie bron',licentieUrl:/^https:\/\//.test(e.LicenseUrl?.value||'')?e.LicenseUrl.value:''};if(x!==s.eis)log('fix',`${s.antwoord}: foto van Wikipedia gebruikt.`)}else if(x===s.eis)log('let',`${s.antwoord}: de opgegeven foto bestaat niet.`)}
+  if(!b)log('let',`${s.antwoord}: geen vrije foto gevonden.`);return{antwoord:s.antwoord,keuzes:s.keuzes.map(String),kenmerken:s.kenmerken.slice(0,3).map(String),lat:s.lat,lon:s.lon,...(b||{foto:null})}})}
+function zetStad(c){ST2[c.id]={n:c.naam,eigen:!!c.ritten,pakket:c.pakket,s:(c.stops||[]).map(q=>({a:esc(q.antwoord),o:q.keuzes.map(esc),k:q.kenmerken.map(esc),g:q.foto?esc(q.foto):null,f:q.bestand||'',m:esc(q.maker||''),ln:esc(q.licentieNaam||(q.licentie?'CC '+q.licentie.toUpperCase().replace(/\//g,' '):'')),lu:esc(q.licentieUrl||(q.licentie?B+q.licentie:''))}))};if(c.ritten)RIT[c.id]=c.ritten}
+let bezig=null;
+function nieuw(){show(1,'nieuw');$('quiz').innerHTML=`<div><div class="hd"><h1>Nieuwe stad</h1><button id="terug">Terug</button></div><label for="json">Plak hier de JSON van Gemini of een andere AI</label><textarea id="json" spellcheck="false" placeholder='{"naam":"Deventer","start":{…},"stops":[…]}'></textarea><ol id="log" hidden></ol><div class="twee"><button class="nx" id="haal">Controleer en haal op</button><button id="prompt">Kopieer AI-vraag</button></div><p class="c">Het ophalen duurt een paar minuten. ${OSM}, foto’s: Wikimedia Commons.</p></div>`;try{$('json').value=localStorage.getItem('wbi-json')||''}catch{}}
+const VRAAG=`STAD: [vul in]
+
+Maak de data voor een stadsspel over deze stad. Gebruik zoeken op internet en open de pagina's echt. Geef alleen geldige JSON in een codeblok:
+{"naam":"","start":{"naam":"","lat":0,"lon":0},"stops":[{"antwoord":"","lat":0,"lon":0,"keuzes":["","","",""],"kenmerken":["moeilijk","gemiddeld","makkelijk"],"bron":"link naar de Wikipedia-pagina","foto":"exacte bestandsnaam op Wikimedia Commons, of null"}]}
+
+Regels:
+- 6 of 7 bekende plekken in logische rijvolgorde, liefst 500 tot 1500 meter uit elkaar, elk met een eigen Wikipedia-pagina.
+- Coördinaten met 4 decimalen, van die Wikipedia-pagina.
+- Kenmerken: maximaal 60 tekens, controleerbaar in de bron, zonder naam, straat of plein. Kenmerk 1 verraadt het soort gebouw niet.
+- Keuzes: 4 verschillende plekken in deze stad die nu nog bestaan. Het antwoord staat er letterlijk tussen, op wisselende positie. Let op plekken met twee namen.
+- Verzin niets. Niet zeker over een foto? Vul null in.`;
+async function importeer(){let j;const L=$('log'),regels=[],log=(k,t)=>{regels.push([k,t]);teken()},teken=()=>{if(!$('log'))return;$('log').innerHTML=regels.map(([k,t])=>`<li class="${k}">${esc(t)}</li>`).join('');$('log').scrollTop=1e6};
+ L.hidden=false;try{j=lees($('json').value)}catch(e){L.innerHTML=`<li class="let">${esc(e.message)}</li>`;return}
+ try{localStorage.setItem('wbi-json',$('json').value)}catch{}
+ const ik=bezig={};$('json').hidden=true;$('haal').disabled=true;$('haal').textContent='Bezig…';$('prompt').hidden=true;
+ const stop=t=>{if(bezig!==ik)return;log('let',t);$('json').hidden=false;$('prompt').hidden=false;$('haal').disabled=false;$('haal').textContent='Probeer opnieuw'};
+ try{regels.push(['','Plekken en foto’s controleren…']);teken();const stops=await controleer(j,log,p=>{regels[0][1]=`Wikipedia is druk, poging ${p} van 9…`;teken()});if(bezig!==ik)return;regels[0]=['ok','Plekken en foto’s gecontroleerd.'];teken();
+  const id='x'+plat(j.naam),nul={lat:j.start.lat,lon:j.start.lon},oud=await dbDo('readonly',s=>s.get(id+'-half')),ritten=[],sl=[j.start,...stops].map(p=>p.lat.toFixed(4)+p.lon.toFixed(4)).join();if(oud?.sl===sl)ritten.push(...oud.ritten);
+  for(let i=ritten.length;i<stops.length;i++){const n=regels.length;regels.push(['',`Rit ${i+1} van ${stops.length}: kaart ophalen…`]);teken();
+   try{ritten.push(await haalRit(i?stops[i-1]:j.start,stops[i],nul,p=>{regels[n][1]=`Rit ${i+1} van ${stops.length}: kaartdienst is druk, poging ${p} van 9…`;teken()}))}catch(e){return stop(`Rit ${i+1} lukte niet (${e.name==='AbortError'?'duurde te lang':e.message}). Wat al binnen is, blijft bewaard.`)}
+   if(bezig!==ik)return;regels[n]=['ok',`Rit ${i+1}: ${ritten[i].filter(o=>o.k==='b').length} gebouwen opgehaald.`];teken();await dbDo('readwrite',s=>s.put({id:id+'-half',sl,ritten}));await wacht(1500)}
+  const c={id,naam:j.naam,stops,ritten};const ok=await dbDo('readwrite',s=>s.put(c));await dbDo('readwrite',s=>s.delete(id+'-half'));if(bezig!==ik)return;zetStad(c);log(ok?'ok':'let',ok?`${j.naam} is klaar en bewaard in deze browser.`:`${j.naam} is klaar, maar kan hier niet worden bewaard.`);
+  $('haal').outerHTML=`<button class="nx" data-c="${id}">Speel ${esc(j.naam)}</button>`;$('prompt').outerHTML=`<button id="bewaar" data-id="${id}">Download stad</button>`;bezig=null}
+ catch(e){stop(location.hostname.endsWith('claudeusercontent.com')||/fetch|Load|Network/i.test(e.message)?'Ophalen lukt niet. Deze functie werkt alleen op je eigen website met internet, niet binnen Claude.':'Ophalen lukt niet: '+e.message)}}
+async function bewaar(id){const c=await dbDo('readonly',s=>s.get(id))||null;if(!c)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(c)],{type:'application/json'}));a.download=id.slice(1)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
+let busy=0;
+async function leg(keep){const my=++busy;D=null;if(!keep)Object.assign(st,{s:0,n:0,pick:null,zie:null,ask:false,pause:false});fast=1;$('fast').textContent='Sneller';$('pause').textContent=st.pause?'Verder':'Pauze';show(0);$('na').style.visibility='hidden';$('left').textContent='Kaart laden…';
+ try{const S=ST2[st.c];if(S.pakket&&!RIT[st.c]){const r=await fetch(S.pakket);if(!r.ok)throw 0;zetStad({...await r.json(),id:st.c})}let a=RIT[st.c]?.[st.i];if(!a){const r=await fetch(st.c+(st.i+1)+'.json');if(!r.ok)throw 0;a=await r.json()}const f=k=>a.filter(o=>o.k===k);if(my!==busy)return;const nw={w:f('w'),s:f('s'),b:f('b'),t:f('t').map(o=>o.p),p:f('p')};path(f('leg')[0]);D=nw}
+ catch{if(my===busy){st.c=null;home('De kaart laadt niet. Kies de stad nog een keer.')}return}
+ pk='';build();last=performance.now();if(st.ask)quiz();else $('na').style.visibility=''}
+function flip(){st.style=st.style==='zon'?'avond':'zon';if(D)build();else document.body.className=st.style}
+$('dn').onclick=()=>D&&flip();
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;
+ if(b.id==='dn2'){st.style=st.style==='zon'?'avond':'zon';home()}
+ else if(b.id==='nieuw')nieuw();else if(b.id==='terug'){bezig=null;home()}else if(b.id==='haal')importeer();else if(b.id==='bewaar')bewaar(x.id);else if(b.id==='prompt'){navigator.clipboard?.writeText(VRAAG).then(()=>b.textContent='Gekopieerd',()=>{$('json').value=VRAAG})}
+ else if(x.c){Object.assign(st,{c:x.c,i:0,pts:[],end:false});leg()}
+ else if(x.o){st.pick=ST2[st.c].s[st.i].o[+x.o];st.zie=null;st.pts[st.i]=st.pick===ST2[st.c].s[st.i].a?PT[st.n]:0;quiz()}
+ else if(x.z){st.zie=+x.z;quiz()}
+ else if(b.id==='more'){st.n++;st.zie=null;quiz()}
+ else if(b.id==='next'){if(st.i<ST2[st.c].s.length-1){st.i++;leg()}else end()}
+ else if(b.id==='again'){Object.assign(st,{i:0,pts:[],end:false});leg()}
+ else if(b.id==='other'){D=null;Object.assign(st,{c:null,i:0,pts:[],end:false});home()}};
+$('pause').onclick=()=>{st.pause=!st.pause;$('pause').textContent=st.pause?'Verder':'Pauze'};
+$('fast').onclick=()=>{fast=fast===1?3:1;$('fast').textContent=fast>1?'Rustiger':'Sneller'};
+$('skip').onclick=()=>{if(!D)return;st.s=L;look=null;st.ask=true;frame(0);quiz()};
+async function boot(d){if(!T)return home('3D laadt niet. Herlaad de pagina.');
+ try{for(const c of await(await fetch('steden.json')).json())zetStad(c)}catch{}
+ for(const c of await dbDo('readonly',s=>s.getAll())||[])if(c.stops)zetStad(c);
+ try{ren=new T.WebGLRenderer({canvas:$('gl'),antialias:true})}catch{return home('Dit toestel kan geen 3D tonen.')}
+ ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;scene=new T.Scene();hemi=new T.HemisphereLight();sun=new T.DirectionalLight();sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-130,right:130,top:130,bottom:-130,near:1,far:420});sun.shadow.bias=-.0006;sun.shadow.normalBias=.3;scene.add(hemi,sun,sun.target);makeCar();
+ if(d&&d.style)Object.assign(st,d);addEventListener('resize',()=>D&&size());if(st.end&&ST2[st.c])end();else if(st.c&&ST2[st.c])leg(1);else home();requestAnimationFrame(loop)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>st);hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
