@@ -16,7 +16,7 @@ Het account-icoon op het beginscherm opent tegels voor je AI-sleutels, eigen ste
 
 ## Een stad toevoegen
 
-Met een AI-sleutel: kies **Nieuwe stad toevoegen**, vul de stad in, kies een AI en het aantal plekken (4 tot 10) en klik **Vraag AI**. De AI kiest de plekken, de app haalt per plek gratis de Wikipedia-tekst op en de AI schrijft daaruit de kenmerken. De app controleert keuzes en getallen. Is die tekst kort, dan komt er tekst bij van de Engelse Wikipedia of Wikivoyage. Vink aan welk vervoer mag: auto, fiets of lopen. Bij meer dan één kiest de app per rit wat past bij de afstand: kort lopen, verder fietsen, het verst met de auto. Lees de kenmerken altijd na. Zonder sleutel:
+Met een AI-sleutel: kies **Nieuwe stad toevoegen**, vul de stad in, kies een AI en het aantal plekken (4 tot 10) en klik **Vraag AI**. De AI kiest de plekken, de app haalt per plek gratis de Wikipedia-tekst op en de AI schrijft daaruit de kenmerken. De app controleert keuzes en getallen. Is die tekst kort, dan komt er tekst bij van de Engelse Wikipedia of Wikivoyage. Vink aan welk vervoer mag: taxi, fiets, lopen of OV (metro, tram, bus, trein, boot). Bij meer dan één kiest de app per rit op reistijd: tot 10 minuten lopen, anders wat van deur tot deur het snelst is (met 2 minuten om de fiets te stallen, 6 om op de taxi te wachten en 3 voor het OV). Lees de kenmerken altijd na. Zonder sleutel:
 
 1. Open het spel, kies **Nieuwe stad toevoegen** en daarna **Kopieer AI-vraag**.
 2. Stel die vraag aan Gemini of een andere AI en plak de JSON in het spel.
@@ -29,6 +29,7 @@ Het spel controleert plekken en foto's, niet of de kenmerken waar zijn. Lees die
 ## Bronnen
 
 - Kaart: (c) OpenStreetMap-bijdragers (ODbL), via openbare Overpass-servers
+- Openbaar vervoer: [Transitous](https://transitous.org/sources/), alleen voor open-source en niet-commerciële projecten
 - Routes: OSRM-demoserver
 - Foto's: Wikimedia Commons, maker en licentie staan in het spel
 
