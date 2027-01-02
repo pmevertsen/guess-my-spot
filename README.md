@@ -10,7 +10,7 @@ Stadsspel: rijd door een stad en raad de plekken. Gewone statische website, zond
 
 De intro met Spot, de wegwijzer, staat in `spot.js`. Hij speelt één keer per bezoek, is met een tik over te slaan en slaat zichzelf over bij gedeelde links en als je toestel op minder beweging staat. De app-iconen (`icoon-*.png`) staan in `app.webmanifest`.
 
-Alle keuzes hangen als borden aan dezelfde paal. Zijn er meer dan zes steden, dan draaien de borden om de paal: veeg, gebruik de pijltjes of zoek een stad. Op het beginscherm is Spot ook het menu: tik hem aan voor uitleg, Mijn steden, scores, nacht, afstanden en je account.
+Alle keuzes hangen als borden aan dezelfde paal. Veeg over de borden en ze draaien om de paal. Passen niet alle steden erop, dan hangen de volgende aan de andere kant; er zijn dan ook pijltjes, en bij meer dan zes steden een zoekveld. Op het beginscherm is Spot ook het menu: tik hem aan voor uitleg, Mijn steden, scores, nacht, afstanden en je account.
 
 Spot helpt op het beginscherm en bij de vragen. Zijn vaste antwoorden staan in `TIPS` in `index.html` en werken altijd. Andere vragen gaan naar de gratis AI in `worker/`: daarvoor moet je inloggen, met maximaal 20 vragen per persoon per dag. Spot stopt als iedereen samen 5.000 van de 9.000 eenheden heeft gebruikt, zodat er genoeg over is om steden te maken. Zolang je nog moet raden, gaat er niets naar de AI.
 
@@ -22,7 +22,7 @@ Achter **Account** in het menu van Spot zitten tegels voor je AI-sleutels, eigen
 
 ## Een stad toevoegen
 
-Met een AI-sleutel: kies **Nieuwe stad toevoegen**, vul de stad in, kies een AI en het aantal plekken (4 tot 10) en klik **Vraag AI**. De AI kiest de plekken, de app haalt per plek gratis de Wikipedia-tekst op en de AI schrijft daaruit de kenmerken. De app controleert keuzes en getallen. Is die tekst kort, dan komt er tekst bij van de Engelse Wikipedia of Wikivoyage. Vink aan welk vervoer mag: taxi, fiets, lopen of OV (metro, tram, bus, trein, boot). Bij meer dan één kiest de app per rit op reistijd: tot 10 minuten lopen, anders wat van deur tot deur het snelst is (met 2 minuten om de fiets te stallen, 6 om op de taxi te wachten en 3 voor het OV). Lees de kenmerken altijd na. Zonder sleutel:
+Tik op **Nieuwe stad**, vul een stad in, kies het aantal plekken (4 tot 10) en hoe je reist, en tik op **Maak deze stad**. Elke stap verschijnt als bord aan de paal: geel is bezig, groen is klaar, rood lukte niet. Inloggen met Google of een eigen AI-sleutel is nodig; zonder kun je gegevens plakken bij **Zelf gegevens plakken**. De AI kiest de plekken, de app haalt per plek gratis de Wikipedia-tekst op en de AI schrijft daaruit de kenmerken. De app controleert keuzes en getallen. Is die tekst kort, dan komt er tekst bij van de Engelse Wikipedia of Wikivoyage. Vink aan welk vervoer mag: taxi, fiets, lopen of OV (metro, tram, bus, trein, boot). Bij meer dan één kiest de app per rit op reistijd: tot 10 minuten lopen, anders wat van deur tot deur het snelst is (met 2 minuten om de fiets te stallen, 6 om op de taxi te wachten en 3 voor het OV). Lees de kenmerken altijd na. Zonder sleutel:
 
 1. Open het spel, kies **Nieuwe stad toevoegen** en daarna **Kopieer AI-vraag**.
 2. Stel die vraag aan Gemini of een andere AI en plak de JSON in het spel.
