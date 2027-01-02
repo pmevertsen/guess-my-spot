@@ -10,7 +10,7 @@ Stadsspel: rijd door een stad en raad de plekken. Gewone statische website, zond
 
 De intro met Spot, de wegwijzer, staat in `spot.js`. Hij speelt één keer per bezoek, is met een tik over te slaan en slaat zichzelf over bij gedeelde links en als je toestel op minder beweging staat. De app-iconen (`icoon-*.png`) staan in `app.webmanifest`.
 
-Alle keuzes hangen als borden aan dezelfde paal. Op het beginscherm is Spot ook het menu: tik hem aan voor uitleg, Mijn steden, scores, nacht, afstanden en je account.
+Alle keuzes hangen als borden aan dezelfde paal. Zijn er meer dan zes steden, dan draaien de borden om de paal: veeg, gebruik de pijltjes of zoek een stad. Op het beginscherm is Spot ook het menu: tik hem aan voor uitleg, Mijn steden, scores, nacht, afstanden en je account.
 
 Spot helpt op het beginscherm en bij de vragen. Zijn vaste antwoorden staan in `TIPS` in `index.html` en werken altijd. Andere vragen gaan naar de gratis AI in `worker/`: daarvoor moet je inloggen, met maximaal 20 vragen per persoon per dag. Spot stopt als iedereen samen 5.000 van de 9.000 eenheden heeft gebruikt, zodat er genoeg over is om steden te maken. Zolang je nog moet raden, gaat er niets naar de AI.
 
