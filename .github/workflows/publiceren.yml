@@ -44,7 +44,7 @@ jobs:
         with:
           persist-credentials: false
       - if: env.HEEFT_SLEUTEL == 'true'
-        uses: FirebaseExtended/action-hosting-deploy@7016105df153a71d6026071d18542fd6990a6c83 # v0.12.0
+        uses: FirebaseExtended/action-hosting-deploy@29553fc0f0df023a63adbadd02d89f8e4011932a # v0.12.0
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GUESS_MY_SPOT }}
           projectId: guess-my-spot
