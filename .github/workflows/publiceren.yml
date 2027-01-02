@@ -43,6 +43,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Optioneel: met deze sleutel opent Street View in het spel zelf. Zonder sleutel blijft het een link.
+      - if: env.HEEFT_SLEUTEL == 'true'
+        env:
+          GOOGLE_MAPS_SLEUTEL: ${{ secrets.GOOGLE_MAPS_SLEUTEL }}
+        run: |
+          node -e 'require("fs").writeFileSync("google.json", JSON.stringify({sleutel: (process.env.GOOGLE_MAPS_SLEUTEL || "").trim()}))'
       - if: env.HEEFT_SLEUTEL == 'true'
         uses: FirebaseExtended/action-hosting-deploy@29553fc0f0df023a63adbadd02d89f8e4011932a # v0.12.0
         with:

@@ -36,6 +36,10 @@ Je vertrekt zonder te weten waarheen. Je mag steeds opnieuw raden: een foute gok
 
 Hoogste score: 50 (makkelijk, helder zicht, zes keuzes), 100 (normaal, mist, zelf typen) of 150 (moeilijk, dichte mist, zonder landen, straatnamen en richting). Elke stad met een rit doet mee, ook zelfgemaakte. Plaatselijke namen die verborgen moeten blijven staan in `reis.js` (`OOK`).
 
+## Kijk hier rond
+
+Na je antwoord kun je rondkijken in Google Street View. Zonder sleutel opent Google Maps in een nieuw tabblad; dat kost niets. Wil je het in het spel zelf, maak dan een sleutel voor de **Maps Embed API** (gratis, zonder limiet) en zet hem bij GitHub als secret `GOOGLE_MAPS_SLEUTEL`. Beperk de sleutel in Google Cloud tot `https://guess-my-spot.web.app/*` en tot alleen de Maps Embed API, want hij is zichtbaar in de website. Er worden geen beelden van Google opgeslagen.
+
 ## Online
 
 - Spel: https://guess-my-spot.web.app (Firebase Hosting)
