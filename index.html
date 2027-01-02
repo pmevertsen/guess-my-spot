@@ -2,6 +2,7 @@
 <html lang="nl"><head><meta charset="utf-8"><title>Guess My Spot</title>
 <meta name="claude:search" content="Stadsspel in 3D: je rijdt met een ronde navigatiemeter door Amsterdam, Zwolle of Deventer, overdag of in de avond, en stopt bij bekende plekken. Op een wegwijzer verschijnen drie kenmerken en daarna een foto; je kiest uit vier antwoorden en krijgt punten. Echte straten, routes en gebouwen. Lijkt op GeoGuessr met een routeplanner; stadsquiz, raadspel.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" href="icoon-48.png"><link rel="apple-touch-icon" href="icoon-apple.png"><link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#0a3f94">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
 /* Elke stijl heeft bewust een vast palet, los van licht of donker op het toestel. */
@@ -13,6 +14,14 @@ button{font:600 16px/1.2 Overpass,"Trebuchet MS",sans-serif;min-height:46px;bord
 button:focus-visible{outline:3px solid var(--act);outline-offset:2px}button.go,button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--on)}[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body class="zon">
+<style>
+/* intro met Spot: een keer per bezoek, tik om over te slaan */
+#intro{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 40%,#5b9cff,#2369ea 55%,#0c44a8);cursor:pointer;transition:opacity .45s}#intro.weg{opacity:0;pointer-events:none}#intro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#intro p{position:absolute;left:0;right:0;bottom:calc(6% + env(safe-area-inset-bottom,0px));margin:0;padding:0 14px;text-align:center;font-weight:800;font-size:clamp(17px,4.8vw,24px);color:#fff;opacity:0;transform:translateY(24px);transition:opacity .4s,transform .5s cubic-bezier(.2,1.5,.4,1)}#intro.aan p{opacity:1;transform:none}
+#intro button{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));background:#0a3f94;border-color:#fff;color:#fff}#intro button:focus-visible{outline-color:#fff}
+</style>
+<div id="intro"><canvas role="img" aria-label="Spot, de wegwijzer van Guess My Spot, wordt opgebouwd"></canvas><p>Spot the place. Guess the city.</p><button>Overslaan</button></div>
+<script>try{if(sessionStorage.getItem('gms-intro')||matchMedia('(prefers-reduced-motion:reduce)').matches||/[?&]stad=/.test(location.search))document.getElementById('intro').remove();else sessionStorage.setItem('gms-intro','1')}catch{document.getElementById('intro').remove()}</script>
 <style>
 #gl{position:fixed;inset:0;will-change:transform;width:100%;display:block}
 .nav{position:fixed;z-index:2;background:var(--nav);color:var(--nink)}.nav svg{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -726,4 +735,10 @@ async function boot(d){if(!T)return home('3D laadt niet. Herlaad de pagina.');
  if(nr){home('De gedeelde stad wordt geladen…');const my=scherm;try{const id=await haalStad(nr);history.replaceState(null,'',location.pathname);if(my===scherm&&!st.c){Object.assign(st,{c:id,i:0,pts:[],end:false});leg()}}catch(e){if(my===scherm&&!st.c)home(/^Deze/.test(e.message)?esc(e.message):'De gedeelde stad laden lukt nu niet.')}}}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>st);hot?.ready?hot.ready(boot):boot(hot?.data);
 }
+</script>
+<script type="module">
+// intro: laadt los van het spel en mag dat nooit ophouden. Lukt hij niet, of duurt hij te lang, dan verdwijnt hij gewoon
+const e=document.getElementById('intro');
+if(e){let stop=null,uit=false;const weg=()=>{if(uit)return;uit=true;clearTimeout(nood);e.classList.add('weg');setTimeout(()=>{stop?.();e.remove()},480)},nood=setTimeout(weg,12000);e.onclick=weg;addEventListener('keydown',k=>{if(k.key==='Escape')weg()});
+ try{const{speel}=await import('./spot.js');if(!uit)stop=speel(window.THREE,e.querySelector('canvas'),{titel:()=>e.classList.add('aan'),klaar:weg})}catch{weg()}}
 </script></body></html>
