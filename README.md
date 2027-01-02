@@ -28,7 +28,13 @@ Het spel controleert plekken en foto's, niet of de kenmerken waar zijn. Lees die
 
 ## De reis
 
-Kies je een stad, dan reis je er eerst heen vanaf je eigen plaats: over de snelweg naar het dichtstbijzijnde grote vliegveld, vliegen, landen en de stad in. Ligt de stad dichterbij dan zo'n 330 km, dan rijd je. Overslaan kan altijd, uitzetten bij **Account**, **De reis**. Teksten op de verkeersborden komen van de echte route (OSRM); de vlucht is nagespeeld. De code staat in `reis.js`, de gegevens in `reis.json`.
+Kies je een stad, dan reis je er eerst heen vanaf je eigen plaats: over de snelweg naar het dichtstbijzijnde grote vliegveld, vliegen, landen en de stad in. Ligt de stad dichterbij dan zo'n 330 km, dan rijd je. **Overslaan** springt steeds een stuk vooruit: vliegveld, vliegen, landen, stad. Je kunt de reis ook uitzetten bij **Account**, **De reis**. Teksten op de verkeersborden komen van de echte route (OSRM); de vlucht is nagespeeld. De code staat in `reis.js`, de gegevens in `reis.json`.
+
+## Verrassingsreis
+
+Je vertrekt zonder te weten waarheen. Je mag steeds opnieuw raden: een foute gok kost punten, maar toont hoeveel kilometer je ernaast zit en welke kant je op moet. Weet je het bij aankomst nog niet, dan rijd je de rit door de geheime stad en geven de kenmerken en foto's van elke stop nieuwe aanwijzingen.
+
+Hoogste score: 50 (makkelijk, helder zicht, zes keuzes), 100 (normaal, mist, zelf typen) of 150 (moeilijk, dichte mist, zonder landen, straatnamen en richting). Elke stad met een rit doet mee, ook zelfgemaakte. Plaatselijke namen die verborgen moeten blijven staan in `reis.js` (`OOK`).
 
 ## Online
 
