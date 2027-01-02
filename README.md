@@ -30,6 +30,10 @@ Het spel controleert plekken en foto's, niet of de kenmerken waar zijn. Lees die
 
 Kies je een stad, dan reis je er eerst heen vanaf je eigen plaats: over de snelweg naar het dichtstbijzijnde grote vliegveld, vliegen, landen en de stad in. Ligt de stad dichterbij dan zo'n 330 km, dan rijd je. Overslaan kan altijd, uitzetten bij **Account**, **De reis**. Teksten op de verkeersborden komen van de echte route (OSRM); de vlucht is nagespeeld. De code staat in `reis.js`, de gegevens in `reis.json`.
 
+## Verrassingsreis
+
+Je vertrekt zonder te weten waarheen en raadt de stad uit vier keuzes. Hoe eerder goed, hoe meer punten: hoogstens 50 (makkelijk, helder zicht), 100 (normaal, mist) of 150 (moeilijk, dichte mist zonder landen en afstand). De bestemmingen en hun plaatselijke namen staan in `reis.js` (`BEKEND` en `OOK`).
+
 ## Online
 
 - Spel: https://guess-my-spot.web.app (Firebase Hosting)
