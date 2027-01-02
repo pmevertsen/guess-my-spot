@@ -7,7 +7,7 @@ let bestand;const laad=()=>bestand??=fetch('reis.json').then(r=>{if(!r.ok)throw 
 const plek=p=>({n:p[0],lat:p[1],lon:p[2],pop:p[3],l:p[4]}),kaal=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 // woonplaats bij een locatie: dichtbij telt, een grotere plaats iets zwaarder. Gebeurt op het toestel zelf
 export async function plaatsBij(h){const d=await laad();let m=1e9,b;for(const p of d.pl){if(Math.abs(p[1]-h.lat)>2)continue;const q=(km(h,{lat:p[1],lon:p[2]})+.7)/p[3]**.3;if(q<m){m=q;b=p}}return b?plek(b):null}
-export async function zoekPlaats(t,n=6){const d=await laad(),k=kaal(t);if(!k)return[];return[...d.pl.filter(p=>kaal(p[0])===k),...d.pl.filter(p=>kaal(p[0])!==k&&kaal(p[0]).startsWith(k))].slice(0,n).map(plek)}
+export async function zoekPlaats(t,n=6){const d=await laad(),k=kaal(t);if(!k)return[];const namen=p=>[p[0],...(OOK[p[0]]||'').split('|')].map(kaal),a=d.pl.filter(p=>namen(p).includes(k));return[...a,...d.pl.filter(p=>!a.includes(p)&&namen(p).some(x=>x.startsWith(k)))].slice(0,n).map(plek)}
 const veldBij=(d,a)=>{const v=d.vv.map(v=>({c:v[0],n:v[1],lat:v[2],lon:v[3],p:v[4],st:v[5],q:km(a,{lat:v[2],lon:v[3]})-60*Math.log10(v[4]/100)-({CDG:25,FCO:25,JFK:12}[v[0]]||0)})).sort((a,b)=>a.q-b.q)[0];return v};
 async function route(a,b){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
  try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=simplified&geometries=geojson&steps=true`,{signal:c.signal});return(await r.json()).routes[0]}catch{return null}finally{clearTimeout(t)}}
@@ -23,15 +23,20 @@ const veldnaam=n=>/airport|aeroport|aeropuerto|flughafen|luchthaven|aeroporto/.t
 // palmen: tropen en subtropen, en rond de Middellandse Zee
 const warm=p=>Math.abs(p.lat)<33||p.lat>0&&(p.lat<43.8&&p.lon>-1&&p.lon<30||p.lat<39&&p.lon>-10&&p.lon<0);
 
-// bekende steden voor een verrassingsreis
+// bekende steden als keuze in het makkelijke niveau van de verrassingsreis
 const BEKEND='Parijs,Londen,Berlijn,Rome,Madrid,Barcelona,Lissabon,Porto,Praag,Wenen,Boedapest,Warschau,Kopenhagen,Stockholm,Oslo,Helsinki,Dublin,Edinburgh,Athene,Istanboel,Milaan,Venetië,Napels,Zürich,Brussel,Keulen,Hamburg,München,Marseille,Sevilla,New York,Tokio,Caïro,Kaapstad,Sydney,Dubai,Singapore,Bangkok,Rio de Janeiro,Los Angeles'.split(',');
-// kiest een bestemming en drie steden die erop lijken qua ligging. lijst: wat er laatst al was
-// niveau 1 (makkelijk): steden ver uit elkaar, 3 (moeilijk): buren
-export async function verrassing(van,laatst=[],niveau=2){const d=await laad(),al=BEKEND.map(n=>d.pl.find(p=>p[0]===n)).filter(Boolean).map(plek).filter(p=>km(van,p)>90),vers=al.filter(p=>!laatst.includes(p.n)),kies=a=>a[Math.floor(Math.random()*a.length)],doel=kies(vers.length?vers:al),buur=al.filter(p=>p!==doel).sort((a,b)=>km(doel,a)-km(doel,b)).slice(...[[8],[0,9],[0,4]][niveau-1]),o=[doel];while(o.length<4)o.push(buur.splice(Math.floor(Math.random()*buur.length),1)[0]);return{doel,keuzes:o.map(p=>p.n).sort(()=>Math.random()-.5)}}
+// kiest een van de steden waar een rit door is. laatst: id's die pas geweest zijn
+export async function verrassing(van,steden,laatst=[]){const d=await laad(),al=steden.filter(c=>km(van,c)>25);if(!al.length)throw Error('geen steden');const vers=al.filter(c=>!laatst.slice(0,Math.floor(al.length*.6)).includes(c.id)),doel=(vers.length?vers:al)[Math.floor(Math.random()*(vers.length||al.length))],rest=BEKEND.map(n=>d.pl.find(p=>p[0]===n)).filter(Boolean).map(plek).filter(p=>p.n!==doel.n&&km(p,doel)>250),keuzes=[{n:doel.n,lat:doel.lat,lon:doel.lon}];while(keuzes.length<6)keuzes.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);return{doel,keuzes:keuzes.sort(()=>Math.random()-.5)}}
+// hoe ver een gok ernaast zit, en welke kant je op moet
+const WIND=['noorden','noordoosten','oosten','zuidoosten','zuiden','zuidwesten','westen','noordwesten'];
+export function ernaast(gok,doel){const a=gok.lat*rad,b=doel.lat*rad,l=(doel.lon-gok.lon)*rad,h=Math.atan2(Math.sin(l)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(l));return{km:km(gok,doel),kant:WIND[(Math.round(h/PI*4)+8)%8]}}
+// haalt de stadsnaam uit een tekst, ook in de plaatselijke spelling
+export const verberg=(t,stad)=>[stad,...(OOK[stad]||'').split('|')].filter(x=>x.length>2).reduce((t,x)=>t.replace(RegExp(x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(se|s|er)?','gi'),'…'),t);
+export const landnaam=l=>{try{return new Intl.DisplayNames(['nl'],{type:'region'}).of(l)}catch{return l}};
 
 // geheim: {aan} zolang aan waar is, toont de reis de naam van de bestemming nergens
 export async function reis({T,ren,taxi,pal,nacht,van,doel,ui,gereed,geheim={}}){
- const graad=geheim.niveau||2,r={pause:false,fast:1,stop:null,deel:0},masker=n=>geheim.aan?'?':n,isDoel=n=>raak(n,doel.n);let over=false,klaar=!gereed,maten=()=>{};const stop=new Promise(ok=>r.stop=()=>{over=true;ok()});gereed?.then(x=>{klaar=true;if(!x)r.stop()});
+ const graad=geheim.niveau||2,r={pause:false,fast:1,stop:null,deel:0,volgende:()=>wacht?r.stop():sprong=true},masker=n=>geheim.aan?'?':n,isDoel=n=>raak(n,doel.n);let sprong=false,wacht=false,over=false,klaar=!gereed,maten=()=>{};const stop=new Promise(ok=>r.stop=()=>{over=true;ok()});gereed?.then(x=>{klaar=true;if(!x)r.stop()});
  const weggooien=[],afval=s=>s.traverse(o=>{o.geometry?.dispose();for(const m of[o.material].flat())if(m){m.map?.dispose();m.emissiveMap?.dispose();m.dispose()}});
  const mat=(c,x)=>new T.MeshLambertMaterial({color:c,...x}),basis=(c,x)=>new T.MeshBasicMaterial({color:c,...x}),bord=(w,h,teken)=>{const c=document.createElement('canvas');c.width=w;c.height=h;teken(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.anisotropy=8;return t};
  const LET='Overpass,"Trebuchet MS",sans-serif',BL='#0a3f94',GE='#ffd23f',dak=(x,a,b,c,d,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+c,b,a+c,b+d,r);x.arcTo(a+c,b+d,a,b+d,r);x.arcTo(a,b+d,a,b,r);x.arcTo(a,b,a+c,b,r);x.closePath()};
@@ -144,10 +149,9 @@ export async function reis({T,ren,taxi,pal,nacht,van,doel,ui,gereed,geheim={}}){
 
  // ---- afspelen ----
  let nu=null;const meet=()=>{const c=ren.domElement,w=innerWidth,h=Math.max(200,innerHeight-ui.onder());c.style.height=h+'px';ren.setPixelRatio(Math.min(devicePixelRatio||1,1.75));ren.setSize(w,h,false);if(nu){nu.cam.aspect=w/h;nu.cam.updateProjectionMatrix()}};
- const speel=(x,van_=0,tot_=1)=>over?0:new Promise(ok=>{nu=x;meet();let u=0,oud=performance.now(),eerst=true;const stap=t=>{if(over)return ok();requestAnimationFrame(stap);if(nu!==x)return;const e=Math.min(.05,(t-oud)/1000);oud=t;if(r.pause&&!eerst)return;eerst=false;const dt=e*r.fast,w=x.houd?.(u);if(!w)u=Math.min(1,u+dt/x.duur);x.zet(u,dt,w);ren.render(x.s,x.cam);r.deel=van_+(tot_-van_)*u;ui.tel?.(r.deel);if(u>=1){nu=null;ok()}};requestAnimationFrame(stap)});
+ const speel=(x,van_=0,tot_=1)=>over?0:new Promise(ok=>{nu=x;meet();let u=0,oud=performance.now(),eerst=true;const stap=t=>{if(over)return ok();requestAnimationFrame(stap);if(nu!==x)return;const e=Math.min(.05,(t-oud)/1000);oud=t;if(r.pause&&!eerst)return;eerst=false;const dt=e*r.fast,w=x.houd?.(u);if(sprong){sprong=false;u=1}else if(!w)u=Math.min(1,u+dt/x.duur);x.zet(u,dt,w);ren.render(x.s,x.cam);r.deel=van_+(tot_-van_)*u;ui.tel?.(r.deel);if(u>=1){nu=null;ok()}};requestAnimationFrame(stap)});
  addEventListener('resize',meet);r.klaar=(async()=>{try{meet();ren.setClearColor(pal.sky);ren.clear();document.fonts?.load(`800 60px Overpass`).catch(()=>{});const d=await laad(),direct=km(van,doel),va=veldBij(d,van),vb=veldBij(d,doel),rijden=direct<330||va.c===vb.c||km(va,vb)<250,ld=(p=>p.sort((a,b)=>a[0]-b[0])[0]?.[1])(d.pl.filter(p=>Math.abs(p[1]-doel.lat)<.6).map(p=>[km(doel,{lat:p[1],lon:p[2]}),p[4]]));
-   if(rijden){const x=await Promise.race([route(van,doel),stop]);if(over)return;await speel(opWeg({...rit(x,van,doel,doel.n),warm:warm(doel),land:ld,van:van.n,thuis:true},true));if(!klaar&&!over)ui.regel(`Aangekomen in ${masker(doel.n)}`,'De stad wordt nog gebouwd…');if(!klaar)await Promise.race([gereed,stop])}
-   else{const r2=route(vb,doel),x=await Promise.race([route(van,va),stop]);if(over)return;await speel(opWeg({...rit(x,van,va,va.n,true),warm:warm(van),van:van.n,thuis:true},false),0,.12);ui.straat('');if(!over)await speel(baan(va),.12,.2);ui.bord(null);if(!over)await speel(inLucht(d,va,vb),.2,.75);if(!over)await speel(baan(vb,doel.n,true),.75,.87);if(!over)await speel(opWeg({...rit(await Promise.race([r2,stop]),vb,doel,doel.n),warm:warm(doel),land:ld,van:vb.n},true),.87,1)}
-   if(!over)await ui.slot?.()}
+   if(rijden){ui.stuk('Aankomst');const x=await Promise.race([route(van,doel),stop]);if(over)return;await speel(opWeg({...rit(x,van,doel,doel.n),warm:warm(doel),land:ld,van:van.n,thuis:true},true));if(!klaar&&!over)ui.regel(`Aangekomen in ${masker(doel.n)}`,'De stad wordt nog gebouwd…');if(!klaar){wacht=true;ui.stuk('Terug');await Promise.race([gereed,stop])}}
+   else{const naar=a=>over||ui.stuk(a);naar(va.n.length<10?'Naar '+va.n:'Vliegveld');const r2=route(vb,doel),x=await Promise.race([route(van,va),stop]);if(over)return;await speel(opWeg({...rit(x,van,va,va.n,true),warm:warm(van),van:van.n,thuis:true},false),0,.12);ui.straat('');naar('Vliegen');if(!over)await speel(baan(va),.12,.2);ui.bord(null);naar('Landen');if(!over)await speel(inLucht(d,va,vb),.2,.75);naar('Naar de stad');if(!over)await speel(baan(vb,doel.n,true),.75,.87);naar('Aankomst');if(!over)await speel(opWeg({...rit(await Promise.race([r2,stop]),vb,doel,doel.n),warm:warm(doel),land:ld,van:vb.n},true),.87,1)}}
   finally{over=true;removeEventListener('resize',meet);ui.bord(null);weggooien.forEach(afval);afval(model)}})();
  return r}
