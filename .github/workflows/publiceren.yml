@@ -1,0 +1,75 @@
+name: Testen en publiceren
+
+# Pull request: alleen testen. Push naar main: testen en daarna live zetten.
+# Zonder ingestelde secrets wordt publiceren overgeslagen, niet afgekeurd.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publiceren-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  testen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Spel controleren
+        run: node .github/scripts/controleer.mjs
+      - name: AI-dienst testen
+        run: node worker/test.mjs
+
+  website:
+    needs: testen
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      HEEFT_SLEUTEL: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GUESS_MY_SPOT != '' }}
+    steps:
+      - if: env.HEEFT_SLEUTEL != 'true'
+        run: echo "::notice::Website niet gepubliceerd, secret FIREBASE_SERVICE_ACCOUNT_GUESS_MY_SPOT ontbreekt."
+      - if: env.HEEFT_SLEUTEL == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: env.HEEFT_SLEUTEL == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@7016105df153a71d6026071d18542fd6990a6c83 # v0.12.0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GUESS_MY_SPOT }}
+          projectId: guess-my-spot
+          channelId: live
+
+  ai-dienst:
+    needs: testen
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      HEEFT_SLEUTEL: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - if: env.HEEFT_SLEUTEL != 'true'
+        run: echo "::notice::AI-dienst niet gepubliceerd, secret CLOUDFLARE_API_TOKEN ontbreekt."
+      - if: env.HEEFT_SLEUTEL == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: env.HEEFT_SLEUTEL == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - if: env.HEEFT_SLEUTEL == 'true'
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.177.0 deploy
