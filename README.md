@@ -26,6 +26,10 @@ Met een AI-sleutel: kies **Nieuwe stad toevoegen**, vul de stad in, kies een AI 
 
 Het spel controleert plekken en foto's, niet of de kenmerken waar zijn. Lees die zelf na.
 
+## De reis
+
+Kies je een stad, dan reis je er eerst heen vanaf je eigen plaats: over de snelweg naar het dichtstbijzijnde grote vliegveld, vliegen, landen en de stad in. Ligt de stad dichterbij dan zo'n 330 km, dan rijd je. Overslaan kan altijd, uitzetten bij **Account**, **De reis**. Teksten op de verkeersborden komen van de echte route (OSRM); de vlucht is nagespeeld. De code staat in `reis.js`, de gegevens in `reis.json`.
+
 ## Online
 
 - Spel: https://guess-my-spot.web.app (Firebase Hosting)
@@ -45,6 +49,7 @@ Vragen of een probleem? Maak een [issue](https://github.com/pmevertsen/guess-my-
 - Kaart: (c) OpenStreetMap-bijdragers (ODbL), via openbare Overpass-servers
 - Openbaar vervoer: [Transitous](https://transitous.org/sources/), alleen voor open-source en niet-commerciële projecten
 - Routes: OSRM-demoserver
+- Reis: landen en meren van Natural Earth en vliegvelden van OurAirports (publiek domein), plaatsen van [GeoNames](https://www.geonames.org/) (CC BY 4.0)
 - Foto's: Wikimedia Commons, maker en licentie staan in het spel
 
 De openbare servers zijn gratis en soms druk. Ze zijn bedoeld voor licht gebruik; bij veel spelers die zelf steden ophalen is een eigen server nodig.

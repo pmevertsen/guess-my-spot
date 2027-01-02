@@ -17,6 +17,11 @@ for (const [, kop, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>
   writeFileSync(f, code);
   try { execFileSync('node', ['--check', f], {stdio: 'pipe'}); } catch (e) { fout.push(`index.html, script ${n}: ${String(e.stderr).split('\n').slice(1, 5).join(' ')}`); }
 }
+for (const f of readdirSync('.').filter(f => f.endsWith('.js'))) {
+  const g = join(map, `${f.slice(0, -3)}.mjs`);
+  writeFileSync(g, readFileSync(f, 'utf8'));
+  try { execFileSync('node', ['--check', g], {stdio: 'pipe'}); } catch (e) { fout.push(`${f}: ${String(e.stderr).split('\n').slice(1, 5).join(' ')}`); }
+}
 if (!n) fout.push('index.html: geen script gevonden');
 
 if (!fout.length) for (const c of lees('steden.json')) {
