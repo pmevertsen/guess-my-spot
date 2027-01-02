@@ -1,7 +1,9 @@
-// Spot, de wegwijzer uit de intro: drie emaille planken met een gezicht, "Guess" en "My Spot" als armen en een vogeltje.
-// speel(T, doek, {titel, klaar}) tekent de intro op het canvas en roept klaar() aan als hij voorbij is. Geeft een functie terug die hem stopt en opruimt.
-export function speel(T,doek,{titel,klaar}){
-const {sin,cos,PI,abs,max,min}=Math,V=(x,y)=>new T.Vector2(x,y);
+// Spot, de wegwijzer: drie emaille planken met een gezicht, "Guess" en "My Spot" als armen en een vogeltje.
+// speel() tekent de intro, gids() tekent alleen zijn gezicht dat rondkijkt en praat.
+const {sin,cos,PI,abs,max,min}=Math;
+// bouwt Spot in een eigen 3D-wereldje; zet(b,P) zet hem in houding P
+function figuur(T,doek){
+const V=(x,y)=>new T.Vector2(x,y);
 const rd=new T.WebGLRenderer({canvas:doek,antialias:true,alpha:true});rd.outputEncoding=T.sRGBEncoding;rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;rd.toneMapping=T.LinearToneMapping;
 const sc=new T.Scene(),cam=new T.PerspectiveCamera(27,1,.1,60),kl=c=>new T.Color(c).convertSRGBToLinear();
 // spiegelomgeving: een lucht met zachte lichtbakken, zodat emaille en metaal echt glanzen
@@ -52,13 +54,15 @@ function zet(b,p){const mx=(z,r,q,l=z)=>z+(r-z)*p.r+(q-z)*p.q+(l-z)*p.l,stap=p.t
  const z=sin(p.t*1.8)*.035;for(const a of b.ar){const[ax,ar]=b.p.op(x,a.y),L=a.s<0,hoek=mx(L?.05:-.1,.36+.12*sin(p.t*9+(L?0:1)),-.5,.06+.3*sin(stap+(L?0:PI)))+z*(L?1:-1)+p.v*.5*(L?-1:1);a.dr.position.set(ax,a.y,0);a.dr.rotation.z=ar;a.q.rotation.set(0,a.s*-.1+p.kx*.12,a.s*hoek)}
  (b.extra||[]).forEach(([y,e])=>{const[q,r]=b.p.op(x,y);e.position.set(q,y,0);e.rotation.z=r});b.g.forEach(f=>f(p));b.na&&b.na(p);
  const sp=hop*p.l+p.hup*1.5,pl=(lan*.07*p.l+p.land*.1),sy=1+sin(p.t*2.1)*.006+sp*.045-pl;b.w.position.y=sp*.42;b.w.scale.set(1/Math.sqrt(sy),sy,1/Math.sqrt(sy));b.w.rotation.set(0,p.draai,cos(stap)*-.045*p.l)}
-
-
+const ruimOp=()=>{sc.traverse(o=>{o.geometry?.dispose();for(const m of[].concat(o.material||[])){m.map?.dispose();m.dispose()}});sc.environment?.dispose();rd.dispose();rd.forceContextLoss()};
+return{rd,sc,cam,groep,kl,b:bouw(),zet,ruimOp}}
+// speel(T, doek, {titel, klaar}) speelt de intro en roept klaar() aan als hij voorbij is. Geeft een functie terug die hem stopt en opruimt
+export function speel(T,doek,{titel,klaar}){const{rd,sc,cam,groep,kl,b,zet,ruimOp}=figuur(T,doek);
 // achtergrond: de witte locatiestip uit de navigatie, groot achter Spot
 const stip=groep();{const wit=new T.Mesh(new T.CircleGeometry(2.75,96),new T.MeshStandardMaterial({color:0xffffff,roughness:.9,envMapIntensity:.75,emissive:kl('#8a9099')}));wit.receiveShadow=true;const rand=new T.Mesh(new T.RingGeometry(2.55,2.63,96),new T.MeshBasicMaterial({color:kl('#2f7bff')}));rand.position.z=.01;stip.add(wit,rand);stip.position.set(0,2.35,-1.5)}
 const puls=[0,1].map(()=>{const m=new T.Mesh(new T.RingGeometry(2.7,2.95,96),new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}));m.position.set(0,2.35,-1.6);return m});
 const schaduw=new T.Mesh(new T.PlaneGeometry(20,20).rotateX(-PI/2),new T.ShadowMaterial({opacity:.22}));schaduw.receiveShadow=true;sc.add(stip,...puls,schaduw);
-const b=bouw(),P={r:0,q:0,l:0,t:.45,k:0,kx:0,ky:0,v:0,hup:0,land:0,draai:0},glad=x=>{x=max(0,min(1,x));return x*x*x*(x*(x*6-15)+10)},deel=(t,a,c)=>max(0,min(1,(t-a)/(c-a))),veerin=x=>x<=0?0:x>=1?1:1+Math.exp(-6.5*x)*-cos(x*11),uitr=x=>1-(1-x)**3;
+const P={r:0,q:0,l:0,t:.45,k:0,kx:0,ky:0,v:0,hup:0,land:0,draai:0},glad=x=>{x=max(0,min(1,x));return x*x*x*(x*(x*6-15)+10)},deel=(t,a,c)=>max(0,min(1,(t-a)/(c-a))),veerin=x=>x<=0?0:x>=1?1:1+Math.exp(-6.5*x)*-cos(x*11),uitr=x=>1-(1-x)**3;
 let t=0,oud=0,vr=0,vv=0,knip=0,bw=0,bh=0,weg=false;const gedaan={},eens=(k,f)=>{if(!gedaan[k]){gedaan[k]=1;f()}};
 function beeld(nu){if(weg)return;const dt=oud?min(.034,(nu-oud)/1000):.016;t+=oud?min(.25,(nu-oud)/1000):.016;oud=nu;P.t+=dt;
  const w=doek.clientWidth,h=doek.clientHeight;if(w&&h&&(w!==bw||h!==bh)){bw=w;bh=h;rd.setPixelRatio(min(devicePixelRatio||1,2));rd.setSize(w,h,false);cam.aspect=w/h}
@@ -76,4 +80,15 @@ function beeld(nu){if(weg)return;const dt=oud?min(.034,(nu-oud)/1000):.016;t+=ou
  cam.position.set(in_*2,ky+1.5,af+in_*3);cam.lookAt(0,ky,0);cam.updateProjectionMatrix();rd.toneMappingExposure=.95;rd.render(sc,cam);
  if(t>3.2)eens('titel',titel);if(t>5.4)eens('klaar',klaar);requestAnimationFrame(beeld)}
 requestAnimationFrame(beeld);
-return()=>{if(weg)return;weg=true;sc.traverse(o=>{o.geometry?.dispose();for(const m of[].concat(o.material||[])){m.map?.dispose();m.dispose()}});sc.environment?.dispose();rd.dispose();rd.forceContextLoss()}}
+return()=>{if(weg)return;weg=true;ruimOp()}}
+// Spot als gids: kijk(x,y) naar een punt op het scherm, praat(seconden), blij(), denk(aan), tik() en weg()
+export function gids(T,doek){const{rd,cam,b,zet,ruimOp}=figuur(T,doek),P={r:0,q:0,l:0,t:Math.random()*9,k:0,kx:0,ky:0,v:0,hup:0,land:0,draai:0},stil=matchMedia('(prefers-reduced-motion:reduce)').matches;
+rd.toneMappingExposure=.95;b.p.o.visible=b.voet.visible=false;for(const a of b.ar)a.dr.visible=false;
+let uit=false,oud=0,t=0,vr=0,vv=0,knip=0,wacht=2,wissel=1,dx=0,dy=0,praat=0,blij=0,denkt=false,doel=null,doelT=0,bw=0,bh=0;
+function beeld(nu){if(uit)return;requestAnimationFrame(beeld);const dt=oud?min(.034,(nu-oud)/1000):.016,w=doek.clientWidth,h=doek.clientHeight;oud=nu;if(!w||!h)return;t+=dt;if(!stil)P.t+=dt;if(w!==bw||h!==bh){bw=w;bh=h;rd.setPixelRatio(min(devicePixelRatio||1,2));rd.setSize(w,h,false);cam.aspect=w/h}
+ praat-=dt;blij-=dt;doelT-=dt;const lach=blij>0?1:praat>0?.38+.34*sin(t*17)*sin(t*5.3):0;vr+=((lach-P.r)*(praat>0?220:90)-vr*(praat>0?24:14))*dt;P.r+=vr*dt;vv+=(-P.v*130-vv*3.4)*dt;P.v+=vv*dt;
+ wacht-=dt;if(wacht<0){knip=1;wacht=2+Math.random()*3.4}if(knip>0)knip-=dt*5.5;P.k=knip>0&&!stil?sin(knip*PI):0;wissel-=dt;if(wissel<0){wissel=1.3+Math.random()*2.2;dx=Math.random()*1.6-.8;dy=Math.random()*.8-.5}
+ const kijkt=doelT>0&&doel,tx=denkt?.75*sin(t*1.6):kijkt?doel[0]:dx,ty=denkt?.85:kijkt?doel[1]:dy;if(!stil){P.kx+=(tx-P.kx)*min(1,dt*8);P.ky+=(ty-P.ky)*min(1,dt*8)}
+ zet(b,P);b.k.position.set(P.v*.6,2.5,0);if(blij<=0)b.vg.position.y=1.56;const af=max(2.3,2.75/cam.aspect)/2/Math.tan(27*PI/360)+.5;cam.position.set(0,3.67,af);cam.lookAt(0,3.42,0);cam.updateProjectionMatrix();rd.render(b.w.parent,cam)}
+requestAnimationFrame(beeld);
+return{kijk(x,y,s=2.5){const r=doek.getBoundingClientRect();doel=[max(-1,min(1,(x-r.left-r.width/2)/160)),max(-1,min(1,(r.top+r.height/2-y)/200))];doelT=s},praat(s){denkt=false;praat=s},blij(s=1.4){blij=s;vv+=3.2},denk(aan){denkt=aan},tik(){vv+=(Math.random()<.5?-1:1)*4.5;knip=1},weg(){if(uit)return;uit=true;ruimOp()}}}

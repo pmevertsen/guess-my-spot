@@ -15,9 +15,9 @@ check('anoniem', await wie(await token({ firebase: { sign_in_provider: 'anonymou
 check('alg none', await wie(await token({}, echt, { alg: 'none', kid: 'a' }), haal) === null);
 check('onzin', await wie('abc', haal) === null);
 
-const rij = {}; let stuk = false, keren = 0;
+const rij = {}; let stuk = false, keren = 0, laatste;
 const DB = { prepare: q => ({ bind: (...a) => ({ q, a }) }), batch: async l => l.map(({ q, a }) => { if (q.startsWith('DELETE')) return { results: [] }; const r = rij[a[1]] ??= { vragen: 0, eenheden: 0 }; r.vragen += a[2]; r.eenheden += a[3]; return { results: [{ ...r }] }; }) };
-const AI = { run: async () => { keren++; if (stuk) throw Error('stuk'); return { choices: [{ message: { content: '{"a":1}' } }], usage: { prompt_tokens: 1000, completion_tokens: 2000 } }; } };
+const AI = { run: async (_, o) => { keren++; laatste = o; if (stuk) throw Error('stuk'); return { choices: [{ message: { content: '{"a":1}' } }], usage: { prompt_tokens: 1000, completion_tokens: 2000 } }; } };
 globalThis.fetch = haal;
 const vraag = async (tekst = 'Kies plekken voor een stadsspel over X', sub = 'u1', origin = 'https://guess-my-spot.web.app', method = 'POST') => (await worker.fetch(new Request('https://w/', { method, headers: { origin, authorization: 'Bearer ' + await token({ sub }) }, body: method === 'POST' ? JSON.stringify({ tekst }) : undefined }), { DB, AI })).status;
 check('vraag lukt en wordt verrekend', await vraag() === 200 && rij['*'].eenheden === 169);
@@ -29,4 +29,11 @@ stuk = true; check('AI stuk: telt niet mee', await vraag() === 503 && rij.u1.vra
 let s; for (let i = 0; i < 9; i++) s = await vraag(); check('tiende vraag mag nog', s === 200);
 keren = 0; check('elfde vraag niet', await vraag() === 429 && keren === 0);
 rij['*'].eenheden = 8500; check('daglimiet voor iedereen', await vraag(undefined, 'u2') === 429 && rij['*'].eenheden === 8500);
+for (const k in rij) delete rij[k];
+const spot = async (spot, sub = 's1') => (await worker.fetch(new Request('https://w/', { method: 'POST', headers: { origin: 'https://guess-my-spot.web.app', authorization: 'Bearer ' + await token({ sub }) }, body: JSON.stringify({ spot }) }), { DB, AI })).status;
+check('Spot antwoordt met vaste regels vooraf', await spot({ vraag: 'Wat is de Peperbus?', weet: 'Stad: Zwolle' }) === 200 && laatste.messages[0].role === 'system' && laatste.messages[1].content.includes('Stad: Zwolle') && laatste.max_tokens === 700);
+check('Spot telt apart van steden', rij['spot:s1'].vragen === 1 && !rij.s1 && rij['*'].eenheden === 169);
+check('Spot: lege of te lange vraag', await spot({ vraag: ' ' }) === 400 && await spot({ vraag: 'x'.repeat(201) }) === 400 && await spot({ vraag: 'x', weet: 'x'.repeat(1501) }) === 400 && await spot('hoi') === 400);
+for (let i = 0; i < 19; i++) s = await spot({ vraag: 'x' }); check('Spot: twintigste mag nog, daarna niet', s === 200 && await spot({ vraag: 'x' }) === 429);
+rij['*'].eenheden = 4950; check('Spot laat ruimte over voor steden', await spot({ vraag: 'x' }, 's2') === 429 && await vraag(undefined, 's3') === 200);
 process.exit(mis ? 1 : 0);

@@ -12,6 +12,8 @@ De intro met Spot, de wegwijzer, staat in `spot.js`. Hij speelt één keer per b
 
 Alle keuzes hangen als borden aan dezelfde paal. Nacht, afstanden, Mijn steden en je account zitten achter de ronde knop rechtsboven.
 
+Spot helpt op het beginscherm en bij de vragen. Zijn vaste antwoorden staan in `TIPS` in `index.html` en werken altijd. Andere vragen gaan naar de gratis AI in `worker/`: daarvoor moet je inloggen, met maximaal 20 vragen per persoon per dag. Spot stopt als iedereen samen 5.000 van de 9.000 eenheden heeft gebruikt, zodat er genoeg over is om steden te maken. Zolang je nog moet raden, gaat er niets naar de AI.
+
 Lokaal proberen: `python3 -m http.server` in deze map en open http://localhost:8000. Dubbelklikken op `index.html` werkt niet voor de ingebouwde steden.
 
 ## Account
