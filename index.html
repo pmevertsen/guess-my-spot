@@ -96,9 +96,10 @@ function path(leg){let g=leg.g;L=0;if(leg.v==='foot')g=simp(g,1.2);/* looproutes
 let begin=0;// start de route in een gebouw (station), dan begint de rit bij de uitgang
 function vrijeWeg(){const R=[];begin=0;for(let d=0;d<L-6;d+=1.5)R.push(onder(bij(d)?.v)?[NaN,NaN]:at(d));D.b=D.b.flatMap(b=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of b.g){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
  const in_=p=>p[0]>x0&&p[0]<x1&&p[1]>y0&&p[1]<y1&&binnen(p,b.g),i=R.findIndex(in_);if(i<0)return[b];if(opp(b.g)<600)return[];if(R.filter(in_).length<3)return[b];if(i<4){let j=i;while(j<R.length&&in_(R[j]))j++;if(j*1.5<Math.min(150,L/2))begin=Math.max(begin,j*1.5+4)}return i*1.5>L-30?[b]:[{...b,v:5.5,h:Math.max(b.h,9)}]})}
-// woonboten: kleine gebouwen helemaal in het water waarvan de hoogte onbekend was (dan kiest de app 9 tot 12 meter)
+// woonboten en drijvende kramen: kleine gebouwen grotendeels in het water (een hoek kan over de kade steken) waarvan de hoogte onbekend was (dan kiest de app 9 tot 12 meter)
 const inWater=p=>D.w.some(o=>o.r.reduce((c,r)=>c!==binnen(p,r),false));
-function woonboten(){D.b=D.b.map(b=>[9,10,11,12].includes(b.h)&&opp(b.g)<400&&b.g.every(inWater)?{...b,h:3}:b)}
+const drijft=g=>{const n=g.filter(inWater).length,o=opp(g);return n===g.length?o<1000:o<400&&n*3>=g.length&&inWater([0,1].map(k=>g.reduce((t,p)=>t+p[k],0)/g.length))};
+function woonboten(){D.b=D.b.map(b=>[9,10,11,12].includes(b.h)&&drijft(b.g)?{...b,h:3}:b)}
 // lopen en fietsen: houd afstand tot gevels, in een smalle steeg loop je in het midden
 function wijk(){const n=Math.max(2,Math.ceil(L/2)),G=Array.from({length:n+1},(_,i)=>at(i*L/n)),B=D.b.filter(b=>!b.v).map(b=>{const X=b.g.map(p=>p[0]),Y=b.g.map(p=>p[1]);return{g:b.g,x0:Math.min(...X)-3,x1:Math.max(...X)+3,y0:Math.min(...Y)-3,y1:Math.max(...Y)+3}}),bij=G.map(p=>B.filter(b=>p[0]>b.x0-3&&p[0]<b.x1+3&&p[1]>b.y0-3&&p[1]<b.y1+3));
  for(let k=0;k<12;k++){for(let i=1;i<n;i++){const p=G[i];let sx=0,sy=0;for(const b of bij[i]){let m=1e9,qx=0,qy=0;b.g.forEach((a,j)=>{const c=b.g[(j+1)%b.g.length],x=c[0]-a[0],y=c[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1))),u=a[0]+x*t,v=a[1]+y*t,d=Math.hypot(u-p[0],v-p[1]);if(d<m){m=d;qx=u;qy=v}});
@@ -505,6 +506,8 @@ const geenFoto=x=>!x||/\.(svg|gif|pdf|tiff?)$|logo|wapen|kaart|locator|\bmap\b|a
 async function vindPaginas(j,vr,zeg){const per={};
  for(const s of j.stops){const m=/^https?:\/\/([a-z-]+)\.(?:m\.)?wikipedia\.org\/wiki\/([^?#\s]+)/.exec(s.bron||'');if(!m)continue;let t;try{t=decodeURIComponent(m[2])}catch{t=m[2]}t=t.replace(/_/g,' ');if((t.match(/\(/g)||[]).length>(t.match(/\)/g)||[]).length)t+=')';s.t=t;(per[m[1]+'.wikipedia.org']??=[]).push(s)}
  for(const h in per){const r=await wiki(h,{...vr,titles:per[h].map(s=>s.t).join('|')},zeg);for(const s of per[h]){s.p=zoekPagina(r,s.t);s.h=h;if(s.p?.pageprops&&'disambiguation'in s.p.pageprops){s.dp=s.p.title;s.p=null}}}
+ // doorverwijspagina (zoals Domtoren): neem de plek uit de links die het dichtst bij de opgegeven coördinaten ligt
+ for(const s of j.stops)if(!s.p&&s.dp)try{const q=(await wiki(s.h,{...vr,generator:'links',gplnamespace:0,gpllimit:50,titles:s.dp},zeg)).query,b=Object.values(q.pages||{}).filter(p=>p.coordinates).map(p=>({p,d:meter(s,p.coordinates[0])})).sort((x,y)=>x.d-y.d)[0];if(b?.d<3000)s.p=b.p}catch{}
  const weg=j.stops.filter(s=>!s.p);for(const s of weg){const r=await wiki('nl.wikipedia.org',{list:'search',srlimit:5,srsearch:s.antwoord+' '+j.naam},zeg),st=plat(j.naam),k=plat(s.antwoord).replace(st,'');s.t=(r.query.search||[]).find(x=>{if(x.title===s.dp)return false;const a=plat(x.title),b=a.replace(st,'');return a.includes(k)||b.length>5&&k.includes(b)})?.title;await wacht(500)}
  const na=weg.filter(s=>s.t);if(na.length){const r=await wiki('nl.wikipedia.org',{...vr,titles:na.map(s=>s.t).join('|')},zeg);for(const s of na){s.p=zoekPagina(r,s.t);s.h='nl.wikipedia.org'}}}
 // keuzes die nergens op Wikipedia voorkomen, of dezelfde pagina zijn als het antwoord, worden vervangen door een andere stop
